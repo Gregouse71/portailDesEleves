@@ -19,6 +19,7 @@ elif [[ "$SSH_ORIGINAL_COMMAND" == "update-site" ]]; then
     echo Compilation
     npm run build
     echo Copie dans le dossier approprié
+    rm -rf /var/www/html/site/*
     cp -r build/* /var/www/html/site
     echo Fin frontend
 
