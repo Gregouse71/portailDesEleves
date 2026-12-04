@@ -19,16 +19,18 @@
     "sass": "^1.93.3",
     "sass-loader": "^16.0.6",
     "socket.io-client": "^4.8.1",
+    "swagger-ui-react": "^5.33.0",
     "vite": "^7.3.1",
-    "vite-plugin-svgr": "^5.2.0",
-    "swagger-ui-react": "^5.33.0"
+    "vite-plugin-svgr": "^5.2.0"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint \"src/**/*.{js,jsx}\"",
-    "lint:fix": "eslint \"src/**/*.{js,jsx}\" --fix"
+    "lint:fix": "eslint \"src/**/*.{js,jsx}\" --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "browserslist": {
     "production": [
@@ -48,6 +50,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
+    "prettier": "3.10.2",
     "vite-bundle-visualizer": "^1.2.1"
   }
 }

@@ -13,6 +13,7 @@ dependencies:
   - Flask-Limiter
   - Flask-Migrate
   - pytest
+  - ruff
   - requests
   - gevent
   - redis-py
