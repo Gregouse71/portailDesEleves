@@ -3,29 +3,29 @@
 @import "bootstrap/scss/mixins";
 
 .post-card {
-  .card-title {
-    font-size: 1rem;
-  }
+    .card-title {
+        font-size: 1rem;
+    }
 
-  .card-text {
-    font-size: 0.85rem;
-  }
+    .card-text {
+        font-size: 0.85rem;
+    }
 }
 
 /* En-tête du mandat (bannière + logo, version réduite de l'en-tête asso) */
 .mandat-header-banner {
-  height: 60px;
-  background-size: cover;
-  background-position: center;
-  background-color: var(--bs-tertiary-bg);
-  border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0;
+    height: 60px;
+    background-size: cover;
+    background-position: center;
+    background-color: var(--bs-tertiary-bg);
+    border-radius: var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius) 0 0;
 }
 
 .mandat-header-logo {
-  position: relative;
-  top: -40px;
-  height: 80px;
-  border: 2px solid var(--bs-card-bg, white);
-  background: var(--bs-card-bg, white);
-  margin-bottom: -40px;
+    position: relative;
+    top: -40px;
+    height: 80px;
+    border: 2px solid var(--bs-card-bg, white);
+    background: var(--bs-card-bg, white);
+    margin-bottom: -40px;
 }

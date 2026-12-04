@@ -8,7 +8,7 @@ from flask_socketio import emit
 from datetime import datetime, timezone
 
 
-@socketio.on('connect')
+@socketio.on("connect")
 def join():
     if current_user.is_authenticated:
         # messages = Message.query.order_by(desc(Message.id)).limit(100).all()
@@ -21,19 +21,20 @@ def join():
         return False  # not allowed here
 
 
-@socketio.on('message')
+@socketio.on("message")
 def handle_message(data):
     if current_user.is_authenticated:
-        message = Message (data["text"], current_user, datetime.now (timezone.utc))
+        message = Message(data["text"], current_user, datetime.now(timezone.utc))
         db.session.add(message)
         db.session.commit()
-        
+
         to_send = message.to_dict()
         to_send["sound"] = True
-        emit ("message", to_send, broadcast=True)
+        emit("message", to_send, broadcast=True)
     else:
         return False
 
-@socketio.on('disconnect')
+
+@socketio.on("disconnect")
 def handle_disconnect():
     return

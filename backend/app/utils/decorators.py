@@ -13,13 +13,15 @@ from app.services.services_global import get_global_var
 # a utiliser en plus de @login_required, on ne verifie pas ici l'authentification
 # le superutilisateur a tous les droits
 
+
 def superutilisateur_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if current_user.is_authenticated and current_user.est_superutilisateur:
             return f(*args, **kwargs)
-        else :
+        else:
             return jsonify({"message": "Vous devez etre un superutilisateur pour effectuer cette action"}), 403
+
     return decorated_function
 
 
@@ -40,8 +42,10 @@ def est_membre_de_asso(f=None, mandat=False, actuel=False, admin=False):
     Si *admin* == True, l'utilisateur doit etre admin de l'asso ou superutilisateur.
     """
     if f is None:
+
         def decorator(func):
             return est_membre_de_asso(func, mandat=mandat, actuel=actuel, admin=admin)
+
         return decorator
 
     @wraps(f)
@@ -53,14 +57,16 @@ def est_membre_de_asso(f=None, mandat=False, actuel=False, admin=False):
         if not current_user.is_authenticated:
             return jsonify({"message": "Authentification requise"}), 401
 
-        if current_user.est_superutilisateur: # Superutilisateur OK
+        if current_user.est_superutilisateur:  # Superutilisateur OK
             return f(*args, **kwargs)
 
-        user_roles_in_asso = [role for role in current_user.associations if role.mandat.association_id == association_id]
+        user_roles_in_asso = [
+            role for role in current_user.associations if role.mandat.association_id == association_id
+        ]
         if not user_roles_in_asso:
             return jsonify({"message": "Vous n'avez pas les permissions pour effectuer cette action"}), 403
 
-        if not (mandat or actuel or admin): # Membre quelconque OK si mandat==False et actuel==False et admin==False
+        if not (mandat or actuel or admin):  # Membre quelconque OK si mandat==False et actuel==False et admin==False
             return f(*args, **kwargs)
 
         mandats_asso = AssociationMandat.query.filter_by(association_id=association_id).all()
@@ -83,12 +89,15 @@ def est_membre_de_asso(f=None, mandat=False, actuel=False, admin=False):
 
                 is_membre_mandat = any(role.mandat.id == mandat_id for role in user_roles_in_asso)
 
-            if (admin and is_admin)\
-                or (actuel and (is_admin or is_membre_actuel))\
-                or (mandat and (is_membre_mandat or is_admin or is_membre_actuel)):
+            if (
+                (admin and is_admin)
+                or (actuel and (is_admin or is_membre_actuel))
+                or (mandat and (is_membre_mandat or is_admin or is_membre_actuel))
+            ):
                 return f(*args, **kwargs)
 
         return jsonify({"message": "Vous n'avez pas les permissions pour effectuer cette action"}), 403
+
     return decorated_function
 
 
@@ -96,6 +105,7 @@ def a_permission(*args1):
     """
     Vérifie que l'utilisateur qui fait la requete a au moins une des permissions
     """
+
     def decorated_function(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
@@ -105,21 +115,27 @@ def a_permission(*args1):
             if any([has_permission(current_user, perm) for perm in args1]):
                 return f(*args, **kwargs)
             abort(403)
+
         return wrapper
+
     return decorated_function
+
 
 def hors_mode_parrainage(f):
     """
     Vérifie que l'on est hors période de parrainge pour autoriser la fonction.
     Si baptise est True, alors seuls les utilisateurs non baptisés sont bloqués
     """
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if get_global_var("mode_parrainage_actif") == "False"\
-            or (current_user.is_authenticated and (current_user.est_baptise or current_user.est_superutilisateur)):
+        if get_global_var("mode_parrainage_actif") == "False" or (
+            current_user.is_authenticated and (current_user.est_baptise or current_user.est_superutilisateur)
+        ):
             return f(*args, **kwargs)
         else:
             return jsonify({"message": "Mode parrainage activé"}), 403
+
     return decorated_function
 
 

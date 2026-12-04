@@ -10,7 +10,7 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
     const queryClient = useQueryClient();
 
     const { data: asso, isLoading } = useQuery({
-        queryKey: ['asso', asso_id],
+        queryKey: ["asso", asso_id],
         queryFn: () => chargerAsso(asso_id),
     });
 
@@ -45,8 +45,8 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
         }
 
         if (hasChanged) {
-            queryClient.invalidateQueries(['listeAssos']);
-            queryClient.invalidateQueries(['asso', asso_id]);
+            queryClient.invalidateQueries(["listeAssos"]);
+            queryClient.invalidateQueries(["asso", asso_id]);
         }
         onEditAsso(null); // Stop editing after saving
     };
@@ -61,7 +61,7 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
             setOrdre(asso.ordre_importance);
         }
         onEditAsso(asso.id);
-    }
+    };
 
     const handleCardClick = () => {
         if (!isEditMode) {
@@ -69,18 +69,20 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
         }
     };
 
-    return (isLoading
-        ? <Card className="h-100 text-center">
-            <Card.Body>
-            </Card.Body>
+    return isLoading ? (
+        <Card className="h-100 text-center">
+            <Card.Body></Card.Body>
         </Card>
-        : <Card
-            className={`h-100 text-center footer-card ${isEditMode ? '' : 'interactive-card'}`}
+    ) : (
+        <Card
+            className={`h-100 text-center footer-card ${isEditMode ? "" : "interactive-card"}`}
             onClick={handleCardClick}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleCardClick(); }}
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") handleCardClick();
+            }}
             role="button"
             tabIndex={isEditMode ? -1 : 0}
-            style={{ position: 'relative' }}
+            style={{ position: "relative" }}
         >
             {isEditMode && (
                 <Button
@@ -94,7 +96,7 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
                             handleStartEdit();
                         }
                     }}
-                    style={{ position: 'absolute', zIndex: 1 }}
+                    style={{ position: "absolute", zIndex: 1 }}
                 >
                     <img src="/assets/icons/edit.svg" alt="Editer la priorité" />
                 </Button>
@@ -103,13 +105,23 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
             <Card.Img
                 variant="top"
                 className="mt-3 object-fit-contain"
-                src={(img !== undefined ? img : asso.img) ? `${UPLOAD_BASE_URL}/${img !== undefined ? img : asso.img}` : '/assets/icons/group.svg'}
+                src={
+                    (img !== undefined ? img : asso.img)
+                        ? `${UPLOAD_BASE_URL}/${img !== undefined ? img : asso.img}`
+                        : "/assets/icons/group.svg"
+                }
                 alt={asso.nom}
-                style={{ height: '120px', backgroundColor: "white" }}
+                style={{ height: "120px", backgroundColor: "white" }}
             />
             <Card.Body className="px-2">
                 {!isEditingAsso && <Card.Title>{asso.nom}</Card.Title>}
-                {role && <> <hr /><Card.Text>{role}</Card.Text></>}
+                {role && (
+                    <>
+                        {" "}
+                        <hr />
+                        <Card.Text>{role}</Card.Text>
+                    </>
+                )}
                 {isEditMode && !isEditingAsso && (
                     <>
                         <hr />
@@ -122,30 +134,28 @@ export default function AssoCard({ asso_id, mandat, role, isEditMode, isEditingA
                         onKeyDown={(e) => e.stopPropagation()}
                         role="button"
                         tabIndex="0"
-                        style={{ cursor: 'auto' }}
+                        style={{ cursor: "auto" }}
                         className="d-flex flex-column"
                     >
                         <Form.Group className="mb-2">
                             <Form.Label>Nom</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={nom}
-                                onChange={(e) => setNom(e.target.value)}
-                            />
+                            <Form.Control type="text" value={nom} onChange={(e) => setNom(e.target.value)} />
                         </Form.Group>
                         <Form.Group>
                             <Form.Label>Position</Form.Label>
-                            <Form.Control
-                                type="number"
-                                value={ordre}
-                                onChange={(e) => setOrdre(e.target.value)}
-                            />
+                            <Form.Control type="number" value={ordre} onChange={(e) => setOrdre(e.target.value)} />
                         </Form.Group>
-                        <Button variant="success" className="mt-2" onClick={handleSave}>Valider</Button>
+                        <Button variant="success" className="mt-2" onClick={handleSave}>
+                            Valider
+                        </Button>
                     </div>
                 )}
             </Card.Body>
-            {mandat && <Card.Footer><Card.Text>{mandat}</Card.Text></Card.Footer>}
-        </Card>);
+            {mandat && (
+                <Card.Footer>
+                    <Card.Text>{mandat}</Card.Text>
+                </Card.Footer>
+            )}
+        </Card>
+    );
 }
-

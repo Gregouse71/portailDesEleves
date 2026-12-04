@@ -1,5 +1,5 @@
-import React from 'react';
-import { Modal, Button } from 'react-bootstrap';
+import React from "react";
+import { Modal, Button } from "react-bootstrap";
 
 function ConfirmationModal({ show, onHide, onConfirm, title, body }) {
     return (
@@ -12,10 +12,13 @@ function ConfirmationModal({ show, onHide, onConfirm, title, body }) {
                 <Button variant="secondary" onClick={onHide}>
                     Annuler
                 </Button>
-                <Button variant="danger" onClick={() => {
-                    onConfirm();
-                    onHide();
-                }}>
+                <Button
+                    variant="danger"
+                    onClick={() => {
+                        onConfirm();
+                        onHide();
+                    }}
+                >
                     Confirmer
                 </Button>
             </Modal.Footer>

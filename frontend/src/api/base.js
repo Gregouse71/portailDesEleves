@@ -1,4 +1,4 @@
-export const BASE_URL = '';
+export const BASE_URL = "";
 export const API_BASE_URL = `${BASE_URL}/api`;
 export const UPLOAD_BASE_URL = `${BASE_URL}/upload`;
 export const SOIFGUARD_BASE_URL = `${API_BASE_URL}/soifguard`;
@@ -36,7 +36,7 @@ export async function handleResponse(response) {
 export function createApiPost(route) {
     return async (data, ...params) => {
         try {
-            const url = [route, ...params].join('/');
+            const url = [route, ...params].join("/");
             const response = await fetch(url, {
                 method: "POST",
                 body: JSON.stringify(data),
@@ -66,7 +66,7 @@ export function createApiPost(route) {
 export function createApiPostFormData(route) {
     return async (data, ...params) => {
         try {
-            const url = [route, ...params].join('/');
+            const url = [route, ...params].join("/");
             const response = await fetch(url, {
                 method: "POST",
                 body: data,
@@ -101,7 +101,7 @@ export function createApiGet(route, getFile = false) {
                 : {};
             const search_param = new URLSearchParams(cleanData);
             const string = search_param.toString();
-            const url = `${[route, ...params].join('/')}${string ? `?${string}` : ""}`;
+            const url = `${[route, ...params].join("/")}${string ? `?${string}` : ""}`;
             const response = await fetch(url, {
                 method: "GET",
                 headers: { "Content-Type": "application/json" },
@@ -125,8 +125,8 @@ export function createApiGet(route, getFile = false) {
             }
             if (getFile) {
                 const blob = await response.blob();
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename = 'download.csv';
+                const contentDisposition = response.headers.get("Content-Disposition");
+                let filename = "download.csv";
                 if (contentDisposition) {
                     const filenameMatch = contentDisposition.match(/(?:filename\*?|filename)=(?:"([^"]+)"|([^;]+))/i);
                     if (filenameMatch) {
@@ -134,7 +134,7 @@ export function createApiGet(route, getFile = false) {
                     }
                 }
 
-                const link = document.createElement('a');
+                const link = document.createElement("a");
                 const urlObject = window.URL.createObjectURL(blob);
                 link.href = urlObject;
                 link.download = filename;
@@ -162,7 +162,7 @@ export function createApiGet(route, getFile = false) {
 export function createApiDelete(route) {
     return async (...params) => {
         try {
-            const url = [route, ...params].join('/');
+            const url = [route, ...params].join("/");
             const response = await fetch(url, {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
@@ -191,7 +191,7 @@ export function createApiDelete(route) {
 export function createApiPut(route) {
     return async (data, ...params) => {
         try {
-            const url = [route, ...params].join('/');
+            const url = [route, ...params].join("/");
             const response = await fetch(url, {
                 method: "PUT",
                 body: JSON.stringify(data),
@@ -221,7 +221,7 @@ export function createApiPut(route) {
 export function createApiPatch(route) {
     return async (data, ...params) => {
         try {
-            const url = [route, ...params].join('/');
+            const url = [route, ...params].join("/");
             const response = await fetch(url, {
                 method: "PATCH",
                 body: JSON.stringify(data),

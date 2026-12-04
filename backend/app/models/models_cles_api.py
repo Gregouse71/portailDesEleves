@@ -19,16 +19,16 @@ def _utc(dt):
 
 
 class CleAPI(db.Model):
-    __tablename__ = 'cles_api'
+    __tablename__ = "cles_api"
 
     id = db.Column(db.Integer, primary_key=True)
-    utilisateur_id = db.Column(db.Integer, db.ForeignKey('utilisateurs_utilisateur.id'), nullable=False)
-    utilisateur = db.relationship('Utilisateur', backref=db.backref('cles'))
+    utilisateur_id = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"), nullable=False)
+    utilisateur = db.relationship("Utilisateur", backref=db.backref("cles"))
 
-    nom = db.Column(db.String(100), nullable=False)            # libellé choisi par l'élève ("equipaps prod")
+    nom = db.Column(db.String(100), nullable=False)  # libellé choisi par l'élève ("equipaps prod")
     hash = db.Column(db.String(64), nullable=False, unique=True, index=True)  # sha256 hex
     # Pas utilisée pour l'instant
-    portee = db.Column(db.String(256), nullable=False, default='annuaire:read')
+    portee = db.Column(db.String(256), nullable=False, default="annuaire:read")
     created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
     last_used_at = db.Column(db.DateTime)
     use_count = db.Column(db.Integer, nullable=False, default=0)

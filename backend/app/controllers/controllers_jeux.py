@@ -4,7 +4,8 @@ from flask_login import login_required, current_user
 from app.services.services_jeux import new_game, faire_un_coup, leaderboard
 from app.models.models_jeux import JeuxPartie
 
-controller_jeux = Blueprint('controller_jeux', __name__)
+controller_jeux = Blueprint("controller_jeux", __name__)
+
 
 @controller_jeux.post("/partie")
 @login_required

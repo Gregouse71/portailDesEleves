@@ -1,6 +1,6 @@
 .trombi-card {
-  padding: 5px;
-  margin: 2px 0;
+    padding: 5px;
+    margin: 2px 0;
 }
 
 .genealogy-scroll {
@@ -11,7 +11,7 @@
     padding: 1rem;
     background: #fafafa;
 }
- 
+
 .genealogy-svg {
     .noeud rect {
         fill: #fff;
@@ -30,18 +30,18 @@
         fill: #212529;
         pointer-events: none;
     }
- 
+
     .lien-marrainage {
         stroke: #adb5bd;
         stroke-width: 1.5;
     }
- 
+
     .lien-co {
         stroke: #0d6efd;
         stroke-width: 2;
         stroke-dasharray: 4 3;
     }
- 
+
     .lien-chemin {
         stroke: #e8590c;
         stroke-width: 4;

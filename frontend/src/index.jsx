@@ -1,6 +1,6 @@
 // main.jsx
 // Sert a monter l'app sur la page HTML
-import 'bootstrap/dist/css/bootstrap.min.css';
+import "bootstrap/dist/css/bootstrap.min.css";
 
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -19,7 +19,8 @@ const queryClient = new QueryClient({
                     case 403:
                     case 404:
                         return false;
-                    default: return failureCount < 3
+                    default:
+                        return failureCount < 3;
                 }
             },
         },
@@ -33,5 +34,5 @@ root.render(
                 <App />
             </BrowserRouter>
         </QueryClientProvider>
-    </React.StrictMode>
+    </React.StrictMode>,
 );

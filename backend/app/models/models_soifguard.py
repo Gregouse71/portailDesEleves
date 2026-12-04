@@ -36,7 +36,7 @@ class OperationSoifguard(db.Model):
         else:
             self.solde_avant = utilisateur.solde_biero
             self.solde_apres = float(utilisateur.solde_biero) + float(somme)
-    
+
     def to_dict(self):
         return {
             "date": self.date.isoformat() + "Z" if self.date else None,
@@ -47,7 +47,7 @@ class OperationSoifguard(db.Model):
             "utilisateur": self.utilisateur.nom_utilisateur,
             "auteur": self.auteur.nom_utilisateur,
             "solde_avant": self.solde_avant,
-            "solde_apres": self.solde_apres
+            "solde_apres": self.solde_apres,
         }
 
 
@@ -82,4 +82,3 @@ class ConsoSoifguard(db.Model):
 
     def to_dict(self):
         return {"id": self.id, "nom_conso": self.nom_conso, "prix": self.prix, "prix_cotisant": self.prix_cotisant}
-

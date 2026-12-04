@@ -9,7 +9,22 @@ from app import db
 from app.extensions import limiter
 from app.utils.verification_format import valider_questions_du_portail
 from app.utils.decorators import superutilisateur_required, a_permission, hors_mode_parrainage, cle_api_autorisee
-from app.services.services_utilisateurs import supprimer_co, ajouter_co, changer_co, prochains_anniv, annuaire, supprimer_fillots, changer_marrain, add_utilisateur, set_user_photo, set_user_banniere, get_user_media, get_utilisateur, obtenir_famille, obtenir_chemin
+from app.services.services_utilisateurs import (
+    supprimer_co,
+    ajouter_co,
+    changer_co,
+    prochains_anniv,
+    annuaire,
+    supprimer_fillots,
+    changer_marrain,
+    add_utilisateur,
+    set_user_photo,
+    set_user_banniere,
+    get_user_media,
+    get_utilisateur,
+    obtenir_famille,
+    obtenir_chemin,
+)
 from app.services.services_media import upload_media, delete_media
 from app.models.models_utilisateurs import Utilisateur
 from app.models.models_associations import AssociationMembre, AssociationMandat
@@ -17,10 +32,10 @@ from app.models.models_media import ElementMedia
 
 
 # Creer le blueprint pour les utilisateurs
-controllers_utilisateurs = Blueprint('controllers_utilisateurs', __name__)
+controllers_utilisateurs = Blueprint("controllers_utilisateurs", __name__)
 
 
-@controllers_utilisateurs.route('/obtenir_liste_utilisateurs/<string:promo>/<string:cycles>', methods=['GET'])
+@controllers_utilisateurs.route("/obtenir_liste_utilisateurs/<string:promo>/<string:cycles>", methods=["GET"])
 @login_required
 def obtenir_liste_utilisateurs(promo: str, cycles: str):
     """
@@ -29,35 +44,38 @@ def obtenir_liste_utilisateurs(promo: str, cycles: str):
     - Ne fonctionne pas pour renvoyer la de
     """
     str_cycles = cycles.split(",")
-    valid_cycles = {'ic', 'ast', 'vs', 'ev', 'isup'}
+    valid_cycles = {"ic", "ast", "vs", "ev", "isup"}
     # Vérification des cycles
     for cycle in str_cycles:
         if cycle not in valid_cycles:
             return jsonify({"message": f"Erreur : cycle invalide '{cycle}'. Valeurs autorisées: {valid_cycles}"}), 400
     # Récupération des utilisateurs avec seulement les champs nécessaires
-    utilisateurs = Utilisateur.query.filter(
-        Utilisateur.promotion == promo,
-        Utilisateur.cycle.in_(str_cycles),
-        Utilisateur.est_visible
-    ).order_by(Utilisateur.nom).all()
+    utilisateurs = (
+        Utilisateur.query.filter(
+            Utilisateur.promotion == promo, Utilisateur.cycle.in_(str_cycles), Utilisateur.est_visible
+        )
+        .order_by(Utilisateur.nom)
+        .all()
+    )
     # Conversion en JSON
     cycle = {"ic": 1, "isup": 2, "ast": 3, "vs": 4}
     liste_utilisateurs = [u.to_small_dict() for u in utilisateurs]
     return jsonify(sorted(liste_utilisateurs, key=lambda x: cycle[x["cycle"]] if x["cycle"] in cycle else 10)), 200
 
 
-
-@controllers_utilisateurs.route('/obtenir_liste_des_promos', methods=["GET"])
+@controllers_utilisateurs.route("/obtenir_liste_des_promos", methods=["GET"])
 @login_required
 def obtenir_liste_des_promos():
     """Renvoie la liste des promotions au format JSON"""
     promotions = db.session.query(Utilisateur.promotion).distinct().all()
-    promotions_list = [promo[0] for promo in promotions if promo[0] is not None and promo[0] != "00"]  # Exclure les None
+    promotions_list = [
+        promo[0] for promo in promotions if promo[0] is not None and promo[0] != "00"
+    ]  # Exclure les None
     return jsonify(promotions_list)
 
 
-@controllers_utilisateurs.route('/charger_utilisateurs', defaults={'promo': None})
-@controllers_utilisateurs.route('/charger_utilisateurs/<int:promo>', methods=['GET'])
+@controllers_utilisateurs.route("/charger_utilisateurs", defaults={"promo": None})
+@controllers_utilisateurs.route("/charger_utilisateurs/<int:promo>", methods=["GET"])
 @login_required
 def charger_utilisateurs(promo: int):
     """
@@ -97,7 +115,7 @@ def obtenir_id_par_nomutilisateur(nom_utilisateur: str):
         return jsonify({"success": False, "message": "Utilisateur introuvable"}), 404
 
 
-@controllers_utilisateurs.route('/obtenir_infos_profil/<int:user_id>', methods=['GET'])
+@controllers_utilisateurs.route("/obtenir_infos_profil/<int:user_id>", methods=["GET"])
 @login_required
 def obtenir_infos_profil(user_id: int):
     """
@@ -110,7 +128,7 @@ def obtenir_infos_profil(user_id: int):
         return jsonify(utilisateur.to_dict()), 200
 
 
-@controllers_utilisateurs.route('/assos_utilisateur/<int:user_id>', methods=['GET', 'POST'])
+@controllers_utilisateurs.route("/assos_utilisateur/<int:user_id>", methods=["GET", "POST"])
 @login_required
 def assos_utilisateur(user_id: int):
     """
@@ -120,12 +138,14 @@ def assos_utilisateur(user_id: int):
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
-    roles = AssociationMembre.query.filter_by(utilisateur_id=user_id)\
-    .join(AssociationMembre.mandat)\
-    .join(AssociationMandat.association)\
-    .order_by(case((AssociationMembre.ordre == None, 1), else_=0), asc(AssociationMembre.ordre))\
-    .all()
-    
+    roles = (
+        AssociationMembre.query.filter_by(utilisateur_id=user_id)
+        .join(AssociationMembre.mandat)
+        .join(AssociationMandat.association)
+        .order_by(case((AssociationMembre.ordre == None, 1), else_=0), asc(AssociationMembre.ordre))
+        .all()
+    )
+
     current_user_is_baptise = current_user.est_baptise or current_user.est_superutilisateur
 
     actuel_assos = []
@@ -144,21 +164,18 @@ def assos_utilisateur(user_id: int):
             "mandat": role.mandat.nom,
             "asso_id": role.mandat.association_id,
             "mandat_id": role.mandat_id,
-            "img": img
+            "img": img,
         }
         if role.mandat.actuel:
             actuel_assos.append(asso_data)
         else:
             ancien_assos.append(asso_data)
 
-    data = {
-        "actuel": actuel_assos,
-        "ancien": ancien_assos
-    }
+    data = {"actuel": actuel_assos, "ancien": ancien_assos}
     return jsonify(data)
 
 
-@controllers_utilisateurs.route('/questions_reponses/<int:user_id>', methods=['GET', 'POST'])
+@controllers_utilisateurs.route("/questions_reponses/<int:user_id>", methods=["GET", "POST"])
 @login_required
 def questions_reponses(user_id: int):
     """
@@ -168,10 +185,10 @@ def questions_reponses(user_id: int):
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
-    if request.method == 'GET':
+    if request.method == "GET":
         return jsonify(utilisateur.questions_reponses_du_portail), 200
 
-    elif request.method == 'POST':
+    elif request.method == "POST":
         if not (user_id == current_user.id or current_user.est_superutilisateur):
             return jsonify({"message": "Pas le droit"}), 401
 
@@ -184,7 +201,7 @@ def questions_reponses(user_id: int):
         return jsonify({"message": "Reponses patchées"}), 200
 
 
-@controllers_utilisateurs.route('/infos/<int:user_id>', methods=['POST'])
+@controllers_utilisateurs.route("/infos/<int:user_id>", methods=["POST"])
 @login_required
 def set_user_infos(user_id: int):
     """
@@ -205,7 +222,7 @@ def set_user_infos(user_id: int):
     return jsonify(utilisateur.to_dict()), 200
 
 
-@controllers_utilisateurs.post('/content/<int:user_id>')
+@controllers_utilisateurs.post("/content/<int:user_id>")
 @login_required
 def add_content_to_user(user_id: int):
     """
@@ -216,33 +233,39 @@ def add_content_to_user(user_id: int):
 
     if request.is_json:
         data = request.get_json() or {}
-        input_url = data.get('url')
+        input_url = data.get("url")
         if not input_url:
             return jsonify({"message": "Aucune URL fournie"}), 400
-        
-        media = upload_media('utilisateurs', url=input_url, user_id=user_id)
+
+        media = upload_media("utilisateurs", url=input_url, user_id=user_id)
         if media is None:
             return jsonify({"message": "Lien URL invalide"}), 400
-        return jsonify({"message": "Lien vidéo ajouté avec succès", "file_name": media.file_path, "media_id": media.id}), 200
+        return jsonify(
+            {"message": "Lien vidéo ajouté avec succès", "file_name": media.file_path, "media_id": media.id}
+        ), 200
 
     else:
-        if 'file' not in request.files:
+        if "file" not in request.files:
             return jsonify({"message": "Aucun fichier n'a été envoyé"}), 400
 
-        file = request.files['file']
-        media = upload_media('utilisateurs', file=file, user_id=user_id)
+        file = request.files["file"]
+        media = upload_media("utilisateurs", file=file, user_id=user_id)
         if not media:
             return jsonify({"message": "Impossible de créer le fichier."}), 400
 
-    return jsonify({"message": "Fichier téléversé avec succès", "file_name": media.file_path, "media_id": media.id}), 200
+    return jsonify(
+        {"message": "Fichier téléversé avec succès", "file_name": media.file_path, "media_id": media.id}
+    ), 200
 
-@controllers_utilisateurs.get('/content/<int:user_id>')
+
+@controllers_utilisateurs.get("/content/<int:user_id>")
 @login_required
 def get_content_user(user_id: int):
     files = get_user_media(user_id)
     return jsonify(files), 200
 
-@controllers_utilisateurs.delete('/content/<int:media_id>')
+
+@controllers_utilisateurs.delete("/content/<int:media_id>")
 @login_required
 def delete_content_user(media_id):
     """
@@ -254,7 +277,6 @@ def delete_content_user(media_id):
 
     if not (media.utilisateur_id == current_user.id or current_user.est_superutilisateur):
         return jsonify({"message": "Action non autorisée"}), 403
-
 
     cached_media_id = media.id
 
@@ -269,7 +291,7 @@ def delete_content_user(media_id):
     return jsonify({"message": "Media supprimé avec succès"}), 200
 
 
-@controllers_utilisateurs.put('/content/<int:media_id>')
+@controllers_utilisateurs.put("/content/<int:media_id>")
 @login_required
 def rename_content_user(media_id):
     """
@@ -283,7 +305,7 @@ def rename_content_user(media_id):
         return jsonify({"message": "Action non autorisée"}), 403
 
     data = request.get_json() or {}
-    new_name = data.get('name')
+    new_name = data.get("name")
     if not new_name:
         return jsonify({"message": "Nom manquant"}), 400
 
@@ -296,8 +318,7 @@ def rename_content_user(media_id):
         return jsonify({"message": f"Erreur lors du renommage : {str(e)}"}), 500
 
 
-
-@controllers_utilisateurs.route('/<int:user_id>/modifier_photo/<int:new_id>', methods=['POST'])
+@controllers_utilisateurs.route("/<int:user_id>/modifier_photo/<int:new_id>", methods=["POST"])
 @login_required
 def modifier_photo_utilisateur(user_id: int, new_id: int):
     """
@@ -309,13 +330,13 @@ def modifier_photo_utilisateur(user_id: int, new_id: int):
 
     if not (user_id == current_user.id or current_user.est_superutilisateur):
         return jsonify({"message": "Action non autorisée"}), 403
-    
+
     set_user_photo(user_id, new_id)
 
     return jsonify({"message": "Photo de profil mise à jour avec succès"}), 200
 
 
-@controllers_utilisateurs.post('/<int:user_id>/modifier_banniere')
+@controllers_utilisateurs.post("/<int:user_id>/modifier_banniere")
 @login_required
 def modifier_banniere_utilisateur(user_id: int):
     """
@@ -323,16 +344,16 @@ def modifier_banniere_utilisateur(user_id: int):
     """
     if not (user_id == current_user.id or current_user.est_superutilisateur):
         return jsonify({"message": "Action non autorisée"}), 403
-    
+
     data = request.get_json()
-    new_name = data.get('banniere')
+    new_name = data.get("banniere")
 
     set_user_banniere(user_id, new_name)
 
     return jsonify({"message": "Bannière mise à jour avec succès"}), 200
 
 
-@controllers_utilisateurs.route('/supprimer_co/<int:co_id>', methods=['DELETE'])
+@controllers_utilisateurs.route("/supprimer_co/<int:co_id>", methods=["DELETE"])
 @login_required
 def route_supprimer_co(co_id: int):
     """
@@ -349,7 +370,7 @@ def route_supprimer_co(co_id: int):
         return jsonify({"message": f"Erreur lors de la suppression du lien de co : {str(e)}"}), 500
 
 
-@controllers_utilisateurs.route('/ajouter_co/<int:new_co_id>', methods=["POST"])
+@controllers_utilisateurs.route("/ajouter_co/<int:new_co_id>", methods=["POST"])
 @login_required
 def route_ajouter_co(new_co_id: int):
     """
@@ -364,7 +385,8 @@ def route_ajouter_co(new_co_id: int):
     except Exception as e:
         return jsonify({"message": f"Erreur lors de la creation du lien de co : {str(e)}"}), 500
 
-@controllers_utilisateurs.route('/changer_co', methods=['POST'])
+
+@controllers_utilisateurs.route("/changer_co", methods=["POST"])
 @login_required
 def route_changer_co():
     """
@@ -372,8 +394,8 @@ def route_changer_co():
     Prend un JSON avec "user_id" and "co_ids".
     """
     data = request.get_json()
-    user_id = int(data.get('user_id'))
-    co_ids = data.get('co_ids')
+    user_id = int(data.get("user_id"))
+    co_ids = data.get("co_ids")
 
     user = Utilisateur.query.get(user_id)
     if not user:
@@ -389,13 +411,14 @@ def route_changer_co():
         changer_co(user, cos)
     else:
         changer_co(user, [])
-    
+
     return jsonify({"message": "Co mis à jour avec succès"}), 200
+
 
 # Ajouter un decorateur qui verifie si on a le droit de modifier sa genealogie (variable globale mise a True pendant le parrainnage)
 
 
-@controllers_utilisateurs.route('/select_fillots', methods=["POST"])
+@controllers_utilisateurs.route("/select_fillots", methods=["POST"])
 @login_required
 @hors_mode_parrainage
 @a_permission("vpp")
@@ -405,8 +428,8 @@ def route_selectionner_fillots():
     Prend un JSON avec "user_id" et "fillots_ids".
     """
     data = request.get_json()
-    user_id = int(data.get('user_id'))
-    fillots_id_list = data.get('fillots_ids')
+    user_id = int(data.get("user_id"))
+    fillots_id_list = data.get("fillots_ids")
 
     if not user_id or fillots_id_list is None:
         return jsonify({"message": "user_id et fillots_ids requis"}), 400
@@ -432,7 +455,7 @@ def route_selectionner_fillots():
         return jsonify({"message": f"Erreur lors de la mise à jour des fillots : {str(e)}"}), 500
 
 
-@controllers_utilisateurs.route('/select_marrains', methods=["POST"])
+@controllers_utilisateurs.route("/select_marrains", methods=["POST"])
 @login_required
 @hors_mode_parrainage
 @a_permission("vpp")
@@ -442,8 +465,8 @@ def route_selectionner_marrains():
     Prend un JSON avec "user_id" et "marrains_id".
     """
     data = request.get_json()
-    user_id = int(data.get('user_id'))
-    marrains_id_list = data.get('marrains_id')
+    user_id = int(data.get("user_id"))
+    marrains_id_list = data.get("marrains_id")
 
     if not user_id or marrains_id_list is None:
         return jsonify({"message": "user_id et marrains_id requis"}), 400
@@ -469,7 +492,7 @@ def route_selectionner_marrains():
         return jsonify({"message": f"Erreur lors de la mise à jour des marrains : {str(e)}"}), 500
 
 
-@controllers_utilisateurs.route('/prochains_anniv', methods=['GET'])
+@controllers_utilisateurs.route("/prochains_anniv", methods=["GET"])
 @cle_api_autorisee
 @login_required
 def route_get_anniv():
@@ -512,7 +535,7 @@ def route_get_anniv():
     return jsonify(prochains_anniv(debut=debut, fin=fin)), 200
 
 
-@controllers_utilisateurs.route('/annuaire', methods=['GET'])
+@controllers_utilisateurs.route("/annuaire", methods=["GET"])
 @cle_api_autorisee
 @login_required
 @limiter.limit("60/minute")
@@ -565,31 +588,30 @@ def route_annuaire():
     data = request.args
     page = max(1, data.get("page", 1, type=int))
     par_page = min(1000, max(1, data.get("per_page", 500, type=int)))
-    ret = annuaire(page, par_page, promo=data.get("promo"), cycle=data.get("cycle"), depuis_id=data.get("depuis_id", type=int))
+    ret = annuaire(
+        page, par_page, promo=data.get("promo"), cycle=data.get("cycle"), depuis_id=data.get("depuis_id", type=int)
+    )
     return jsonify(ret), 200
 
 
-@controllers_utilisateurs.route('/add_utilisateur', methods=['POST'])
+@controllers_utilisateurs.route("/add_utilisateur", methods=["POST"])
 @superutilisateur_required
 def route_add_utilisateur():
     data = request.form
-    photo = request.files.get('photo')
+    photo = request.files.get("photo")
     try:
-        nom_utilisateur = data['nom_utilisateur']
-        email = data['email']
-        nom = data['nom']
-        prenom = data['prenom']
-        promotion = data['promotion']
-        cycle = data['cycle'].lower()
+        nom_utilisateur = data["nom_utilisateur"]
+        email = data["email"]
+        nom = data["nom"]
+        prenom = data["prenom"]
+        promotion = data["promotion"]
+        cycle = data["cycle"].lower()
     except KeyError as e:
         return jsonify({"message": f"Au moins un champ est manquant pour l'ajout d'un utilisateur: {str(e)}"}), 400
     try:
-        user_id = add_utilisateur(nom_utilisateur=nom_utilisateur,
-                        email=email,
-                        prenom=prenom,
-                        nom=nom,
-                        promotion=promotion,
-                        cycle=cycle)
+        user_id = add_utilisateur(
+            nom_utilisateur=nom_utilisateur, email=email, prenom=prenom, nom=nom, promotion=promotion, cycle=cycle
+        )
         if photo:
             media = upload_media("utilisateurs", file=photo, user_id=user_id, protege=True)
             if media and not isinstance(media, tuple):
@@ -601,7 +623,8 @@ def route_add_utilisateur():
         db.session.rollback()
         return jsonify({"message": f"Erreur lors de l'ajout d'un utilisateur : {str(e)}"}), 500
 
-@controllers_utilisateurs.post('/search')
+
+@controllers_utilisateurs.post("/search")
 @login_required
 def search_users():
     """
@@ -615,10 +638,10 @@ def search_users():
         search_term = f"%{query}%"
         query = Utilisateur.query.order_by(desc(Utilisateur.promotion)).filter(
             Utilisateur.est_visible,
-            (Utilisateur.nom_utilisateur.ilike(search_term)) |
-            (Utilisateur.prenom.ilike(search_term)) |
-            (Utilisateur.nom.ilike(search_term)) |
-            (Utilisateur.telephone.ilike(search_term))
+            (Utilisateur.nom_utilisateur.ilike(search_term))
+            | (Utilisateur.prenom.ilike(search_term))
+            | (Utilisateur.nom.ilike(search_term))
+            | (Utilisateur.telephone.ilike(search_term)),
         )
         if limit:
             query = query.limit(limit)
@@ -641,17 +664,17 @@ def process_list_utilisateurs():
 
     if not file:
         abort(400)
-    
+
     stream = io.StringIO(file.read().decode("UTF8"), newline=None)
     reader = csv.DictReader(stream)
-    
+
     users = []
     for row in reader:
         print(row)
         uid = row["Promo"] + row["Nom"].lower()
         user = Utilisateur(uid, row["Prenom"], row["Nom"], row["Promo"], row["Email"], row["Cycle"], "1111")
         users.append(user)
-        
+
     return jsonify([u.to_dict() for u in users]), 200
 
 
@@ -664,7 +687,9 @@ def add_many_users():
         abort(400)
 
     for row in lst:
-        user = Utilisateur(row["nom_utilisateur"], row["prenom"], row["nom"], row["promotion"], row["email"], row["cycle"], "1111")
+        user = Utilisateur(
+            row["nom_utilisateur"], row["prenom"], row["nom"], row["promotion"], row["email"], row["cycle"], "1111"
+        )
         user.photo = row["nom_utilisateur"] + ".jpg"
         user.mot_de_passe = "1111"  # Empecher toute connexion avant reinitialisation du mot de passe
         db.session.add(user)
@@ -672,7 +697,7 @@ def add_many_users():
     return jsonify(True), 200
 
 
-@controllers_utilisateurs.route('/<int:user_id>/ordre_assos', methods=['POST'])
+@controllers_utilisateurs.route("/<int:user_id>/ordre_assos", methods=["POST"])
 @login_required
 def modifier_ordre_assos(user_id: int):
     if not (user_id == current_user.id or current_user.est_superutilisateur):
@@ -680,20 +705,17 @@ def modifier_ordre_assos(user_id: int):
     data = request.get_json()
     try:
         for item in data:
-            membre = AssociationMembre.query.filter_by(
-                utilisateur_id=user_id,
-                mandat_id=item['id']
-            ).first()
+            membre = AssociationMembre.query.filter_by(utilisateur_id=user_id, mandat_id=item["id"]).first()
             if membre:
-                membre.ordre = item['ordre']
+                membre.ordre = item["ordre"]
         db.session.commit()
         return jsonify({"message": "Ordre mis à jour avec succès"}), 200
     except Exception as e:
         db.session.rollback()
         return jsonify({"message": f"Erreur : {str(e)}"}), 500
-    
 
-@controllers_utilisateurs.route('/famille/<int:id_utilisateur>', methods=['GET'])
+
+@controllers_utilisateurs.route("/famille/<int:id_utilisateur>", methods=["GET"])
 @login_required
 @hors_mode_parrainage
 def famille_utilisateur(id_utilisateur):
@@ -701,22 +723,21 @@ def famille_utilisateur(id_utilisateur):
     if utilisateur is None:
         return jsonify({"message": "Utilisateur introuvable"}), 404
     return jsonify(obtenir_famille(utilisateur))
- 
- 
-@controllers_utilisateurs.route('/chemin', methods=['GET'])
+
+
+@controllers_utilisateurs.route("/chemin", methods=["GET"])
 @login_required
 @hors_mode_parrainage
 def chemin_utilisateurs():
     id_depart = request.args.get("depart", type=int)
     id_arrivee = request.args.get("arrivee", type=int)
- 
+
     if id_depart is None or id_arrivee is None:
         return jsonify({"message": "Paramètres 'depart' et 'arrivee' requis"}), 400
- 
+
     utilisateur1 = get_utilisateur(id_depart)
     utilisateur2 = get_utilisateur(id_arrivee)
     if utilisateur1 is None or utilisateur2 is None:
         return jsonify({"message": "Utilisateur introuvable"}), 404
- 
+
     return jsonify(obtenir_chemin(utilisateur1, utilisateur2))
- 

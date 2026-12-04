@@ -23,19 +23,18 @@ def heure_de_paris(monkeypatch):
 
 def _client_bearer(app, username):
     client = app.test_client()
-    r = client.post('/api/login/connexion', json={'username': username, 'password': '1234'})
+    r = client.post("/api/login/connexion", json={"username": username, "password": "1234"})
     assert r.status_code == 200
     return client
 
 
 def _creer_cle(client, nom="test"):
-    r = client.post('/api/cles/creer', json={'nom': nom})
+    r = client.post("/api/cles/creer", json={"nom": nom})
     assert r.status_code == 201
     return r.get_json()
 
 
 class TestPermissionCleApi:
-
     def test_permission_api(self, app, db_cles):
         _, un_a, deux_a = db_cles
         assert has_permission(deux_a, "cle_api")
@@ -44,20 +43,19 @@ class TestPermissionCleApi:
     def test_sans_permission_ne_peut_pas_creer(self, app, db_cles):
         _, un_a, _deux_a = db_cles
         client = _client_bearer(app, un_a.nom_utilisateur)
-        r = client.post('/api/cles/creer', json={'nom': 'interdite'})
+        r = client.post("/api/cles/creer", json={"nom": "interdite"})
         assert r.status_code == 403
         assert CleAPI.query.count() == 0
 
     def test_liste_indique_eligibilite(self, app, db_cles):
         _, un_a, _deux_a = db_cles
         client = _client_bearer(app, un_a.nom_utilisateur)
-        r = client.get('/api/cles/liste')
+        r = client.get("/api/cles/liste")
         assert r.status_code == 200
         assert r.get_json()["eligible_api"] is False
 
 
 class TestCreationEtGestion:
-
     def test_creation(self, app, db_cles):
         _, _un_a, deux_a = db_cles
         client = _client_bearer(app, deux_a.nom_utilisateur)
@@ -66,7 +64,7 @@ class TestCreationEtGestion:
         cle = CleAPI.query.filter_by(id=data["cle"]["id"]).first()
         assert cle.nom == "equipaps prod"
         assert cle.revoked is False
-        assert cle.hash != data["valeur"]          # jamais la valeur en clair
+        assert cle.hash != data["valeur"]  # jamais la valeur en clair
         assert cle.utilisateur_id == deux_a.id
 
     def test_nom_obligatoire(self, app, db_cles):
@@ -75,7 +73,7 @@ class TestCreationEtGestion:
             CleAPI(deux_a, "   ")
         client = _client_bearer(app, deux_a.nom_utilisateur)
         for nom in (None, "   ", "x" * 101):
-            r = client.post('/api/cles/creer', json={'nom': nom})
+            r = client.post("/api/cles/creer", json={"nom": nom})
             assert r.status_code == 400, nom
         assert CleAPI.query.count() == 0
 
@@ -84,7 +82,7 @@ class TestCreationEtGestion:
         client = _client_bearer(app, deux_a.nom_utilisateur)
         for _ in range(3):
             _creer_cle(client)
-        r = client.post('/api/cles/creer', json={'nom': 'trop'})
+        r = client.post("/api/cles/creer", json={"nom": "trop"})
         assert r.status_code == 400
 
     def test_revocation_d_un_autre_refusee(self, app, db_cles):
@@ -102,13 +100,20 @@ class TestCreationEtGestion:
         data = _creer_cle(client)
         r = client.delete(f"/api/cles/revoquer/{data['cle']['id']}")
         assert r.status_code == 200
-        cles = client.get('/api/cles/liste').get_json()["cles"]
+        cles = client.get("/api/cles/liste").get_json()["cles"]
         assert [(c["revoked"], c["active"]) for c in cles] == [(True, False)]
 
     def test_superutilisateur_revoque_toutes_les_cles(self, app, db_cles):
         db_init, _un_a, deux_a = db_cles
-        admin = Utilisateur(nom_utilisateur="admin", prenom="Admin", nom="Nom", promotion=23,
-                            email="admin@example.com", cycle="de", mot_de_passe_en_clair="1234")
+        admin = Utilisateur(
+            nom_utilisateur="admin",
+            prenom="Admin",
+            nom="Nom",
+            promotion=23,
+            email="admin@example.com",
+            cycle="de",
+            mot_de_passe_en_clair="1234",
+        )
         admin.est_superutilisateur = True
         db_init.session.add_all([admin, CleAPI(deux_a, "une"), CleAPI(deux_a, "deux")])
         db_init.session.commit()
@@ -128,7 +133,7 @@ class TestCreationEtGestion:
         db_init.session.commit()
         client = _client_bearer(app, deux_a.nom_utilisateur)
         _creer_cle(client)
-        cles = client.get('/api/cles/liste').get_json()["cles"]
+        cles = client.get("/api/cles/liste").get_json()["cles"]
         assert sorted(c["active"] for c in cles) == [False, False, False, True]
 
     def test_expiration_comparee_en_utc(self, app, db_cles, heure_de_paris):
@@ -138,17 +143,17 @@ class TestCreationEtGestion:
         db_init.session.add(cle)
         db_init.session.commit()
 
-        r = app.test_client().get('/api/users/prochains_anniv', headers={"X-API-Key": cle.valeur})
+        r = app.test_client().get("/api/users/prochains_anniv", headers={"X-API-Key": cle.valeur})
         assert r.status_code == 200
 
     def test_sans_cle_refuse(self, app, db_cles):
         client = app.test_client()
-        r = client.get('/api/users/prochains_anniv')
+        r = client.get("/api/users/prochains_anniv")
         assert r.status_code == 401
 
     def test_mauvaise_cle_refusee(self, app, db_cles):
         client = app.test_client()
-        r = client.get('/api/users/prochains_anniv', headers={"X-API-Key": "pak_fausse"})
+        r = client.get("/api/users/prochains_anniv", headers={"X-API-Key": "pak_fausse"})
         assert r.status_code == 401
 
     def test_audit_utilisation(self, app, db_cles):
@@ -162,7 +167,7 @@ class TestCreationEtGestion:
         assert cle1.use_count == 0
 
         client = app.test_client()
-        client.get('/api/users/prochains_anniv', headers={"X-API-Key": cle.valeur})
+        client.get("/api/users/prochains_anniv", headers={"X-API-Key": cle.valeur})
 
         cle2 = CleAPI.query.filter_by(id=cle.id).first()
         assert cle2.use_count == 1
@@ -177,7 +182,7 @@ class TestCreationEtGestion:
         db_init.session.commit()
 
         client = app.test_client()
-        r = client.get('/api/users/prochains_anniv', headers={"X-API-Key": cle.valeur})
+        r = client.get("/api/users/prochains_anniv", headers={"X-API-Key": cle.valeur})
         assert r.status_code == 401
 
     def test_cle_route_interdite_refusee(self, app, db_cles):
@@ -188,7 +193,7 @@ class TestCreationEtGestion:
         db_init.session.commit()
 
         client = app.test_client()
-        r = client.post('/api/cles/creer', headers={"X-API-Key": cle.valeur})
+        r = client.post("/api/cles/creer", headers={"X-API-Key": cle.valeur})
         assert r.status_code == 401
 
     def test_cle_sans_permission_refusee(self, app, db_cles):
@@ -198,5 +203,5 @@ class TestCreationEtGestion:
         db_init.session.add(cle)
         db_init.session.commit()
 
-        r = app.test_client().get('/api/users/prochains_anniv', headers={"X-API-Key": cle.valeur})
+        r = app.test_client().get("/api/users/prochains_anniv", headers={"X-API-Key": cle.valeur})
         assert r.status_code == 401

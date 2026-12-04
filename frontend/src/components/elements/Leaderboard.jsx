@@ -8,7 +8,13 @@ import "../../assets/styles/leaderboard.scss";
  * @param isLoading
  * @param format : [{scoreKey, formatScore}]
  */
-export default function Leaderboard({ data, title = "Classement", format = [{ scoreKey: "score", formatScore: (s) => s }], titleRow, isLoading }) {
+export default function Leaderboard({
+    data,
+    title = "Classement",
+    format = [{ scoreKey: "score", formatScore: (s) => s }],
+    titleRow,
+    isLoading,
+}) {
     if (isLoading || !data) {
         return (
             <Card className="overflow-hidden">
@@ -50,7 +56,9 @@ export default function Leaderboard({ data, title = "Classement", format = [{ sc
                             <th className="leaderboard-rank-cell"></th>
                             <th className="leaderboard-user-info">Élève</th>
                             {format.map((elt, i) => (
-                                <th className="leaderboard-score" key={i}>{elt.nom}</th>
+                                <th className="leaderboard-score" key={i}>
+                                    {elt.nom}
+                                </th>
                             ))}
                         </tr>
                     </thead>
@@ -69,14 +77,13 @@ export default function Leaderboard({ data, title = "Classement", format = [{ sc
                         }
 
                         const rank = u.rank ?? index + 1;
-                        const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
+                        const rankClass =
+                            rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "rank-other";
 
                         return (
                             <tr key={u.id || index}>
                                 <td className="leaderboard-rank-cell">
-                                    <div className={`leaderboard-rank ${rankClass}`}>
-                                        {rank}
-                                    </div>
+                                    <div className={`leaderboard-rank ${rankClass}`}>{rank}</div>
                                 </td>
                                 <td className="leaderboard-user-info">
                                     <Link to={`/utilisateur/${u.id}`} className="interactive-link">

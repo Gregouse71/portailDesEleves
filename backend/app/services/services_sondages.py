@@ -11,7 +11,8 @@ from app.services.services_global import get_global_var, set_global_var
 from datetime import timedelta, datetime, timezone
 from sqlalchemy import func, or_, cast, String
 
-redis_client = redis.Redis(host='localhost', port=6379, db=0)
+redis_client = redis.Redis(host="localhost", port=6379, db=0)
+
 
 # Erreur levee si l'une de ces fonctions echoue
 class ErreurSondage(Exception):
@@ -19,17 +20,22 @@ class ErreurSondage(Exception):
         super().__init__(message)
 
 
-def proposer_sondage(question:str, reponses:list, utilisateur:Utilisateur) :
+def proposer_sondage(question: str, reponses: list, utilisateur: Utilisateur):
     """
     Ajouter un sondage dans la bdd. La liste des reponses possibles est au format ["reponse1", "reponse2", "reponse3"], de taille entre 2 et 4
     """
-    proposition =  Sondage(question=question, reponses=reponses, propose_par_user_id=utilisateur.id, date_proposition=datetime.now(timezone.utc).date())
+    proposition = Sondage(
+        question=question,
+        reponses=reponses,
+        propose_par_user_id=utilisateur.id,
+        date_proposition=datetime.now(timezone.utc).date(),
+    )
     db.session.add(proposition)
     db.session.commit()
 
 
 # TODO: METTRE decorateur sondage_du_jour_required sur le controller
-def creer_vote_sondage_du_jour(utilisateur:Utilisateur, vote:int) :
+def creer_vote_sondage_du_jour(utilisateur: Utilisateur, vote: int):
     """
     Fait voter un utilisateur au sondage du jour
     Met a jour utilisateur.vote_sondaj_du_jour
@@ -46,27 +52,30 @@ def creer_vote_sondage_du_jour(utilisateur:Utilisateur, vote:int) :
 
         db.session.add(nouveau_vote)
         db.session.commit()
-    else :
-        raise ErreurSondage(f"Pas de sondage aujourd'hui, le vote est impossible : {id_sondage_du_jour} {utilisateur.vote_sondaj_du_jour}")
+    else:
+        raise ErreurSondage(
+            f"Pas de sondage aujourd'hui, le vote est impossible : {id_sondage_du_jour} {utilisateur.vote_sondaj_du_jour}"
+        )
 
 
-def valider_sondage(id_sondage:int) :
+def valider_sondage(id_sondage: int):
     """
     Valide un sondage. Cette fonction ne pourra etre utilisee que par le vp_sondaj
     """
     sondage = db.session.get(Sondage, id_sondage)
-    if sondage :
-        if sondage.autorise :
+    if sondage:
+        if sondage.autorise:
             print("Sondage deja valide.")
-        else :
+        else:
             sondage.autorise = True
             db.session.commit()
-    else :
+    else:
         raise ValueError("id de sondage invalide")
+
 
 # Passage d'un sondage a un autre
 # Les fonctions suivantes ne doivent etre utilisees qu'au sein d'une meme route
-def _resultat_sondage(id_sondage) :
+def _resultat_sondage(id_sondage):
     """
     Renvoie la liste des nombres de votes du sondage du jour par option
     """
@@ -74,7 +83,8 @@ def _resultat_sondage(id_sondage) :
     compteur_votes = [VoteSondage.query.filter_by(sondage_id=id_sondage, vote=i).count() for i in range(nb_option)]
     return compteur_votes
 
-def _donner_votes_gagnants_perdants(compteur_votes: list[int]) :
+
+def _donner_votes_gagnants_perdants(compteur_votes: list[int]):
     """
     Calcul les votes gagnats et pedrants à partir du compteur
 
@@ -91,12 +101,12 @@ def _donner_votes_gagnants_perdants(compteur_votes: list[int]) :
     gagnants = np.argwhere(compteur_votes == np.max(compteur_votes)).flatten().tolist()
 
     if np.min(compteur_votes) == 0:  # Si un choix n'a pas été pris
-        perdants = []                # alors personne n'est libre penseur ultime
-    else:                            # Sinon, c'est tous ceux qui ont pris une option avec le moins de votes
-        perdants = np.argwhere(compteur_votes == np.min(compteur_votes)).flatten().tolist() # Idem que pour le max
+        perdants = []  # alors personne n'est libre penseur ultime
+    else:  # Sinon, c'est tous ceux qui ont pris une option avec le moins de votes
+        perdants = np.argwhere(compteur_votes == np.min(compteur_votes)).flatten().tolist()  # Idem que pour le max
 
     if np.max(compteur_votes) == np.min(compteur_votes):  # Si toutes les options ont été prise à égalité
-        perdants = []                                     # il n'y a pas de libre penseur
+        perdants = []  # il n'y a pas de libre penseur
 
     return gagnants, perdants
 
@@ -139,17 +149,19 @@ def _sondage_suivant() -> None:
     """
     id_ancien_sondage_du_jour = get_global_var("id_sondage_du_jour")
     # on met un nouveau sondage du jour
-    nouveau_sondage_du_jour = Sondage.query.filter_by(autorise=True, archive=False).order_by(Sondage.date_proposition).first()
-    if nouveau_sondage_du_jour :
+    nouveau_sondage_du_jour = (
+        Sondage.query.filter_by(autorise=True, archive=False).order_by(Sondage.date_proposition).first()
+    )
+    if nouveau_sondage_du_jour:
         nouveau_sondage_du_jour.archive = True  # On archive le sondage
         nouveau_sondage_du_jour.date_publication = datetime.now(timezone.utc).date()  # On garde sa date de publication
         db.session.add(nouveau_sondage_du_jour)
         set_global_var("id_sondage_du_jour", nouveau_sondage_du_jour.id)
-    else :
+    else:
         set_global_var("id_sondage_du_jour", None)
 
     # On traite les résultats de l'ancien
-    if id_ancien_sondage_du_jour :  # il y a un sondage du jour
+    if id_ancien_sondage_du_jour:  # il y a un sondage du jour
         compteur_votes = _resultat_sondage(id_ancien_sondage_du_jour)  # On récupère le résultat
         gagnants, perdants = _donner_votes_gagnants_perdants(compteur_votes)  # On détermine les votes gagnants
         votes = VoteSondage.query.filter_by(sondage_id=id_ancien_sondage_du_jour).all()
@@ -170,33 +182,35 @@ def _sondage_suivant() -> None:
         db.session.add(sondage_du_jour)
 
     db.session.commit()
-    update_all_scores ()
+    update_all_scores()
     print("Done")
 
 
-def obtenir_sondages_non_valide() :
+def obtenir_sondages_non_valide():
     """
     Renvoie les sondages non valides sous forme de liste de dictionnaires, classés par ordre décroissant de date
     """
     # Récupérer les sondages non validés triés par date décroissante
-    sondages_non_valides = Sondage.query.filter_by(autorise=False, archive=False).order_by(Sondage.date_proposition.desc()).all()
+    sondages_non_valides = (
+        Sondage.query.filter_by(autorise=False, archive=False).order_by(Sondage.date_proposition.desc()).all()
+    )
     return [sondage.to_dict() for sondage in sondages_non_valides]
 
-def sondage_dhier ():
+
+def sondage_dhier():
     """
     Renvoie le résultat du sondage d'hier
     ("question ?", ["reponse1", "reponse2"], [1, 96])
     """
-    hier = datetime.now(tz=ZoneInfo("Europe/Paris")).date() - (timedelta(days=2) if datetime.now(tz=ZoneInfo("Europe/Paris")).hour < 4 else timedelta(days=1))
+    hier = datetime.now(tz=ZoneInfo("Europe/Paris")).date() - (
+        timedelta(days=2) if datetime.now(tz=ZoneInfo("Europe/Paris")).hour < 4 else timedelta(days=1)
+    )
     # print(hier)
     sondage = Sondage.query.filter_by(date_publication=hier).first()
     if not sondage:
         return None
-    return {
-        "question": sondage.question,
-        "reponses": sondage.reponses,
-        "votes": _resultat_sondage(sondage.id)
-    }
+    return {"question": sondage.question, "reponses": sondage.reponses, "votes": _resultat_sondage(sondage.id)}
+
 
 def obtenir_sondage_du_jour_et_votes():
     """
@@ -214,10 +228,11 @@ def obtenir_sondage_du_jour_et_votes():
         compteur_votes = _resultat_sondage(id_sondage_du_jour)
 
         return question_du_jour, reponses_brut, compteur_votes
-    else :
+    else:
         return None
 
-def supprimer_sondage(id_sondage) :
+
+def supprimer_sondage(id_sondage):
     """
     Supprime un sondage de la table 'sondages'
     """
@@ -229,7 +244,7 @@ def supprimer_sondage(id_sondage) :
     db.session.commit()
 
 
-def score_recent_sondages (id: int):
+def score_recent_sondages(id: int):
     """
     Calcul le score courant de l'utilisateur : la moyenne pondérée avec coefficients décroissants en exponentielle
     """
@@ -243,16 +258,18 @@ def score_recent_sondages (id: int):
         if vote.perdant:
             valeur -= 1
 
-        score_recent += exp(- vote.sondage.age() / 14) * valeur
+        score_recent += exp(-vote.sondage.age() / 14) * valeur
 
     return 100 * score_recent
 
-def _wilson(total, n):
-    z = 1.64485 # 1.0 = 85%, 1.6 = 95%
-    avg = total/n
 
-    T1 = z * sqrt( (avg*(1 - avg) + z**2/4/n) / n)
-    return 100 * (avg + z**2/2/n - T1) / (1 + z**2/n) # Formule de Wilson (tirée de l'ancien portail)
+def _wilson(total, n):
+    z = 1.64485  # 1.0 = 85%, 1.6 = 95%
+    avg = total / n
+
+    T1 = z * sqrt((avg * (1 - avg) + z**2 / 4 / n) / n)
+    return 100 * (avg + z**2 / 2 / n - T1) / (1 + z**2 / n)  # Formule de Wilson (tirée de l'ancien portail)
+
 
 def score_global_sondages(id: int):
     """
@@ -276,15 +293,15 @@ def score_global_sondages(id: int):
     # return avg - 1.96 * sigma / sqrt(n), avg + 1.96 * sigma / sqrt(n)
 
 
-def update_all_scores ():
+def update_all_scores():
     users = Utilisateur.query.all()
     with db.session.no_autoflush:
         for user in users:
             user.nombre_votes = VoteSondage.query.filter_by(utilisateur_id=user.id).count()
-            if user.id == 859: # Compensation de la perte des votes de 14gerard
+            if user.id == 859:  # Compensation de la perte des votes de 14gerard
                 user.nombre_votes += 3152
-            user.score_recent = score_recent_sondages (user.id)
-            con, div = score_global_sondages (user.id)  # Score consensuel, divergent
+            user.score_recent = score_recent_sondages(user.id)
+            con, div = score_global_sondages(user.id)  # Score consensuel, divergent
 
             user.score_global_con = con
             user.score_global_div = div
@@ -293,12 +310,12 @@ def update_all_scores ():
 
 
 def get_rang(nombre_votes):
-    return db.session.query(func.count(Utilisateur.id)).filter(
-        Utilisateur.nombre_votes > nombre_votes
-    ).scalar() + 1
+    return db.session.query(func.count(Utilisateur.id)).filter(Utilisateur.nombre_votes > nombre_votes).scalar() + 1
 
 
-def obtenir_historique_sondages(utilisateur_id: int, page: int = 1, par_page: int = 12, date_debut=None, date_fin=None, mot_cle: str | None = None):
+def obtenir_historique_sondages(
+    utilisateur_id: int, page: int = 1, par_page: int = 12, date_debut=None, date_fin=None, mot_cle: str | None = None
+):
     """
     Renvoie les anciens sondages (archivés, hors sondage du jour), du plus récent au plus ancien,
     avec les résultats et le vote de l'utilisateur, de façon paginée.
@@ -320,14 +337,16 @@ def obtenir_historique_sondages(utilisateur_id: int, page: int = 1, par_page: in
         mot_cle = mot_cle.strip()
         echappe = mot_cle.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
         motif = f"%{echappe}%"
-        query = query.filter(or_(
-            Sondage.question.ilike(motif, escape="\\"),
-            cast(Sondage.reponses, String).ilike(motif, escape="\\"),
-        ))
+        query = query.filter(
+            or_(
+                Sondage.question.ilike(motif, escape="\\"),
+                cast(Sondage.reponses, String).ilike(motif, escape="\\"),
+            )
+        )
 
-    pagination = query.order_by(
-        Sondage.date_publication.desc(), Sondage.id.desc()
-    ).paginate(page=page, per_page=par_page, error_out=False)
+    pagination = query.order_by(Sondage.date_publication.desc(), Sondage.id.desc()).paginate(
+        page=page, per_page=par_page, error_out=False
+    )
 
     ids = [s.id for s in pagination.items]
     compteurs = {}
@@ -352,14 +371,16 @@ def obtenir_historique_sondages(utilisateur_id: int, page: int = 1, par_page: in
     sondages = []
     for s in pagination.items:
         par_option = compteurs.get(s.id, {})
-        sondages.append({
-            "id": s.id,
-            "question": s.question,
-            "reponses": s.reponses,
-            "votes": [par_option.get(i, 0) for i in range(len(s.reponses))],
-            "mon_vote": mes_votes.get(s.id),  # None si pas de vote
-            "date_publication": s.date_publication.isoformat() if s.date_publication else None,
-        })
+        sondages.append(
+            {
+                "id": s.id,
+                "question": s.question,
+                "reponses": s.reponses,
+                "votes": [par_option.get(i, 0) for i in range(len(s.reponses))],
+                "mon_vote": mes_votes.get(s.id),  # None si pas de vote
+                "date_publication": s.date_publication.isoformat() if s.date_publication else None,
+            }
+        )
 
     return {
         "sondages": sondages,

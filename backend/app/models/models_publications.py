@@ -6,21 +6,21 @@ from app.models.models_utilisateurs import Utilisateur
 
 
 class Commentaire(db.Model):
-    __tablename__ = 'publications_commentaire'
+    __tablename__ = "publications_commentaire"
     # ID du commentaire
     id = db.Column(db.Integer, primary_key=True)
     # L'auteur du commentaire
-    id_auteur = db.Column(db.Integer, db.ForeignKey('utilisateurs_utilisateur.id'))
-    auteur = db.relationship('Utilisateur', back_populates='commentaires')
+    id_auteur = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"))
+    auteur = db.relationship("Utilisateur", back_populates="commentaires")
     # La publication
-    id_publication = db.Column(db.Integer, db.ForeignKey('publications_publication.id'))
-    publication = db.relationship('Publication', back_populates='commentaires')
+    id_publication = db.Column(db.Integer, db.ForeignKey("publications_publication.id"))
+    publication = db.relationship("Publication", back_populates="commentaires")
 
     contenu = db.Column(db.String(10000), nullable=False)
     date = db.Column(db.DateTime, nullable=False)
     likes = db.Column(db.JSON, nullable=True)
 
-    def __init__(self, auteur: Utilisateur, contenu: str, date: datetime, publication: 'Publication'):
+    def __init__(self, auteur: Utilisateur, contenu: str, date: datetime, publication: "Publication"):
         self.auteur = auteur
         self.contenu = contenu
         self.date = date
@@ -38,28 +38,30 @@ class Commentaire(db.Model):
             "auteur": {
                 "id": self.auteur.id,
                 "nom_utilisateur": self.auteur.nom_utilisateur,
-                "photo": self.auteur.get_photo_file()
-            } if self.auteur else None,
+                "photo": self.auteur.get_photo_file(),
+            }
+            if self.auteur
+            else None,
             "publication": self.publication.titre,
             "id_publication": self.id_publication,
             "contenu": self.contenu,
             "date": self.date.isoformat() + "Z" if self.date else None,
-            "likes": self.likes
+            "likes": self.likes,
         }
 
 
 class Publication(db.Model):
-    __tablename__ = 'publications_publication'
+    __tablename__ = "publications_publication"
     # ID de la publication
     id = db.Column(db.Integer, primary_key=True)
 
     # Identification de l'association publiant le post
-    id_association = db.Column(db.Integer, db.ForeignKey('associations_association.id'), nullable=True)
-    association = db.relationship('Association', back_populates='publications')
+    id_association = db.Column(db.Integer, db.ForeignKey("associations_association.id"), nullable=True)
+    association = db.relationship("Association", back_populates="publications")
 
     # Identification de l'auteur du post, ne doit pas etre modifie
-    id_auteur = db.Column(db.Integer, db.ForeignKey('utilisateurs_utilisateur.id'), nullable=True)
-    auteur = db.relationship('Utilisateur', back_populates='publications')
+    id_auteur = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"), nullable=True)
+    auteur = db.relationship("Utilisateur", back_populates="publications")
 
     # Surtout utile pour la DE, par défaut vaut False pour les autres associations
     is_publiee_par_utilisateur = db.Column(db.Boolean, nullable=True)
@@ -73,21 +75,36 @@ class Publication(db.Model):
     likes = db.Column(db.JSON, nullable=True)
 
     is_commentable = db.Column(db.Boolean, nullable=True)
-    commentaires = db.relationship('Commentaire', back_populates='publication', cascade='all, delete-orphan')
+    commentaires = db.relationship("Commentaire", back_populates="publication", cascade="all, delete-orphan")
 
     a_cacher_to_cycles = db.Column(db.JSON, nullable=True)
 
     a_cacher_aux_nouveaux = db.Column(db.Boolean, nullable=True)
 
     is_publication_interne = db.Column(db.Boolean, nullable=True)
-    
+
     fichier_joint = db.Column(db.String(1000), nullable=True)
 
     miniature = db.Column(db.String(1000), nullable=True)
 
     tags = db.Column(db.JSON, nullable=True)
 
-    def __init__(self, association: Association, auteur: Utilisateur, titre: str, contenu: str, date_publication: str, is_commentable: bool, a_cacher_to_cycles: list = [], a_cacher_aux_nouveaux: bool = False, is_publication_interne: bool = False, is_publiee_par_utilisateur: bool = False, fichier_joint: str = None, miniature: str = None, tags: list = None):
+    def __init__(
+        self,
+        association: Association,
+        auteur: Utilisateur,
+        titre: str,
+        contenu: str,
+        date_publication: str,
+        is_commentable: bool,
+        a_cacher_to_cycles: list = [],
+        a_cacher_aux_nouveaux: bool = False,
+        is_publication_interne: bool = False,
+        is_publiee_par_utilisateur: bool = False,
+        fichier_joint: str = None,
+        miniature: str = None,
+        tags: list = None,
+    ):
         """
         Crée une nouvelle publication
         """
@@ -113,7 +130,7 @@ class Publication(db.Model):
         self.a_cacher_aux_nouveaux = a_cacher_aux_nouveaux
 
         self.is_publication_interne = is_publication_interne
-        
+
         self.fichier_joint = fichier_joint
 
         self.miniature = miniature
@@ -126,10 +143,21 @@ class Publication(db.Model):
         else:
             self.is_publiee_par_utilisateur = is_publiee_par_utilisateur
 
-    def __update__(self, titre: str = None, contenu: str = None, is_commentable: bool = None, a_cacher_to_cycles: list = None, a_cacher_aux_nouveaux: bool = None, is_publication_interne: bool = None, fichier_joint: str = None, miniature: str = None, tags: list = None):
+    def __update__(
+        self,
+        titre: str = None,
+        contenu: str = None,
+        is_commentable: bool = None,
+        a_cacher_to_cycles: list = None,
+        a_cacher_aux_nouveaux: bool = None,
+        is_publication_interne: bool = None,
+        fichier_joint: str = None,
+        miniature: str = None,
+        tags: list = None,
+    ):
         """
         Modifie les valeurs d'une publication.
-        Il ne s'agit pas ici de modifier les likes ou les commentaires, 
+        Il ne s'agit pas ici de modifier les likes ou les commentaires,
         mais les informations de la publication elle-meme.
         Les formats a respecter sont listes si apres. Cette doumentation fait autorite
         quant au format que doit avoir la class Publication
@@ -155,11 +183,11 @@ class Publication(db.Model):
             par l'association
 
         - titre : str
-            Contenu du post, peut contenir des sauts de ligne et des informations 
-            de mise en page HTML     
+            Contenu du post, peut contenir des sauts de ligne et des informations
+            de mise en page HTML
 
         - contenu : str
-            Contenu du post, peut contenir des sauts de ligne et des informations 
+            Contenu du post, peut contenir des sauts de ligne et des informations
             de mise en page HTML
 
         - date_publication : str
@@ -203,7 +231,7 @@ class Publication(db.Model):
 
         if is_publication_interne != None:
             self.is_publication_interne = is_publication_interne
-            
+
         if fichier_joint != None:
             self.fichier_joint = fichier_joint
 
@@ -226,5 +254,11 @@ class Publication(db.Model):
             "fichier_joint": self.fichier_joint,
             "miniature": self.miniature,
             "tags": self.tags,
-            "association": {"id": self.association.id, "nom": self.association.nom, "nom_dossier": self.association.nom_dossier} if self.association else None
+            "association": {
+                "id": self.association.id,
+                "nom": self.association.nom,
+                "nom_dossier": self.association.nom_dossier,
+            }
+            if self.association
+            else None,
         }

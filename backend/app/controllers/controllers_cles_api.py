@@ -9,23 +9,29 @@ from app.utils.decorators import superutilisateur_required
 
 # Gestion des clés API personnelles (session portail). Les routes qui acceptent
 # une clé (X-API-Key) sont marquées @cle_api_autorisee, comme /api/users/annuaire.
-controllers_cles = Blueprint('controllers_cles', __name__)
+controllers_cles = Blueprint("controllers_cles", __name__)
 
 MAX_CLES_ACTIVES = 3
 
 
-@controllers_cles.get('/liste')
+@controllers_cles.get("/liste")
 @login_required
 def lister_cles_api():
     """Renvoie la liste des clés d'API de l'utilisateur."""
-    cles = CleAPI.query.filter_by(utilisateur_id=current_user.id).order_by(CleAPI.revoked.asc(), CleAPI.created_at.desc()).all()
-    return jsonify({
-        "cles": [c.to_dict() for c in cles],
-        "eligible_api": has_permission(current_user, "cle_api"),
-    }), 200
+    cles = (
+        CleAPI.query.filter_by(utilisateur_id=current_user.id)
+        .order_by(CleAPI.revoked.asc(), CleAPI.created_at.desc())
+        .all()
+    )
+    return jsonify(
+        {
+            "cles": [c.to_dict() for c in cles],
+            "eligible_api": has_permission(current_user, "cle_api"),
+        }
+    ), 200
 
 
-@controllers_cles.post('/creer')
+@controllers_cles.post("/creer")
 @login_required
 def creer_cle_api():
     """Crée une clé d'API pour l'utilisateur."""
@@ -46,7 +52,7 @@ def creer_cle_api():
     return jsonify({"cle": cle.to_dict(), "valeur": cle.valeur}), 201
 
 
-@controllers_cles.delete('/revoquer/<int:id>')
+@controllers_cles.delete("/revoquer/<int:id>")
 @login_required
 def revoquer_cle_api(id):
     """Révoque une clé de l'utilisateur, désignée par son id seul : sa valeur n'est jamais demandée.
@@ -59,7 +65,7 @@ def revoquer_cle_api(id):
     return jsonify({"cle": cle.to_dict()}), 200
 
 
-@controllers_cles.delete('/revoquer_tout/<int:utilisateur_id>')
+@controllers_cles.delete("/revoquer_tout/<int:utilisateur_id>")
 @login_required
 @superutilisateur_required
 def revoquer_cle_utilisateur(utilisateur_id):

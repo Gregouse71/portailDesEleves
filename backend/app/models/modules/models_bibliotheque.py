@@ -26,8 +26,17 @@ class Livre(db.Model):
         cascade="all, delete-orphan",
     )
 
-    def __init__(self, asso_id: int, serie: str, auteur: str = None, edition: str = None,
-                 tome: str = None, genre: str = None, reference: str = None, etat: str = None):
+    def __init__(
+        self,
+        asso_id: int,
+        serie: str,
+        auteur: str = None,
+        edition: str = None,
+        tome: str = None,
+        genre: str = None,
+        reference: str = None,
+        etat: str = None,
+    ):
         self.asso_id = asso_id
         self.serie = serie
         self.auteur = auteur
@@ -39,14 +48,14 @@ class Livre(db.Model):
         self.disponible = True
 
     def emprunt_en_cours(self):
-        """ Retourne l'emprunt actif du livre, ou None si le livre est disponible """
+        """Retourne l'emprunt actif du livre, ou None si le livre est disponible"""
         for e in self.emprunts:
             if e.date_retour is None:
                 return e
         return None
 
     def nom_affichage(self):
-        """ Nom lisible utilise dans l'interface : "Serie - Tome X" ou juste "Serie" """
+        """Nom lisible utilise dans l'interface : "Serie - Tome X" ou juste "Serie" """
         if self.tome:
             return f"{self.serie} - Tome {self.tome}"
         return self.serie
@@ -84,6 +93,7 @@ class EmpruntLivre(db.Model):
     Historique des emprunts.
     Un emprunt "en cours" a date_retour == None.
     """
+
     __tablename__ = "bibliotheque_emprunts"
     id = db.Column(db.Integer, primary_key=True)
 

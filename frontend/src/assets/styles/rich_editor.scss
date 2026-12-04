@@ -1,15 +1,15 @@
 .ql-snow .ql-picker.ql-size .ql-picker-label::before,
 .ql-snow .ql-picker.ql-size .ql-picker-item::before {
-  content: attr(data-value) !important;
+    content: attr(data-value) !important;
 }
 
 .ql-snow .ql-picker.ql-size .ql-picker-label[data-value="13px"]::before,
 .ql-snow .ql-picker.ql-size .ql-picker-item[data-value="13px"]::before,
 .ql-snow .ql-picker.ql-size .ql-picker-label:not([data-value])::before,
 .ql-snow .ql-picker.ql-size .ql-picker-item:not([data-value])::before {
-  content: "Normal" !important;
+    content: "Normal" !important;
 }
 
 .ql-snow .ql-picker.ql-size {
-  width: 90px !important;
+    width: 90px !important;
 }

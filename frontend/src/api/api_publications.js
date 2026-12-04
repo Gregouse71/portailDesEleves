@@ -89,8 +89,7 @@ export const modifierCommentaire = (id_comment, data) =>
  * Ajoute ou retire le "J'aime" de l'utilisateur connecté sur une publication.
  * @param {number} id_post - ID de la publication
  */
-export const modifierLikePost = (id_post) =>
-    createApiPatch(`${PUBLICATIONS_BASE_URL}/modifier_like_post`)({}, id_post);
+export const modifierLikePost = (id_post) => createApiPatch(`${PUBLICATIONS_BASE_URL}/modifier_like_post`)({}, id_post);
 
 /**
  * Ajoute ou retire le "J'aime" de l'utilisateur connecté sur un commentaire.
@@ -122,7 +121,9 @@ export const ajouterContenuPublication = async (assoId, publicationId, file, min
     if (miniatureFile) {
         formData.append("miniature", miniatureFile);
     }
-    const data = await createApiPostFormData(`${PUBLICATIONS_BASE_URL}/${assoId}/${publicationId}/add_content`)(formData);
+    const data = await createApiPostFormData(`${PUBLICATIONS_BASE_URL}/${assoId}/${publicationId}/add_content`)(
+        formData,
+    );
     return data
         ? { success: true, message: data.message, filePath: data.fichier_joint }
         : { success: false, message: "Erreur lors du téléversement du fichier" };

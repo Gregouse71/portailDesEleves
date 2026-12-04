@@ -5,14 +5,15 @@ class ElementMedia(db.Model):
     """
     Classe représentnt un media mis en ligne par un utilisateur/asso
     """
-    __tablename__ = 'media_element'
+
+    __tablename__ = "media_element"
     id = db.Column(db.Integer, primary_key=True)
 
     # A priori seul utilisateur _ou bien_ assocition est non nul
-    utilisateur_id = db.Column(db.Integer, db.ForeignKey('utilisateurs_utilisateur.id'), nullable=True)
-    utilisateur = db.relationship('Utilisateur', back_populates='media', foreign_keys=[utilisateur_id])
-    mandat_id = db.Column(db.Integer, db.ForeignKey('associations_mandat.id'), nullable=True)
-    mandat = db.relationship('AssociationMandat', back_populates='media', foreign_keys=[mandat_id])
+    utilisateur_id = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"), nullable=True)
+    utilisateur = db.relationship("Utilisateur", back_populates="media", foreign_keys=[utilisateur_id])
+    mandat_id = db.Column(db.Integer, db.ForeignKey("associations_mandat.id"), nullable=True)
+    mandat = db.relationship("AssociationMandat", back_populates="media", foreign_keys=[mandat_id])
 
     file_path = db.Column(db.String(1000), nullable=False)
     position = db.Column(db.Integer, nullable=False, default=0)
@@ -20,7 +21,15 @@ class ElementMedia(db.Model):
     protege = db.Column(db.Boolean, nullable=False, default=False)
     nom = db.Column(db.String(255), nullable=True)
 
-    def __init__(self, utilisateur_id: int, file_path: str, cache: bool=False, protege=False, nom: str=None, mandat_id: int=None) :
+    def __init__(
+        self,
+        utilisateur_id: int,
+        file_path: str,
+        cache: bool = False,
+        protege=False,
+        nom: str = None,
+        mandat_id: int = None,
+    ):
         """
         Cree un nouveau sondage
         """
@@ -40,5 +49,5 @@ class ElementMedia(db.Model):
             "file_path": self.file_path,
             "position": self.position,
             "utilisateur_id": self.utilisateur_id,
-            "nom": self.nom
+            "nom": self.nom,
         }

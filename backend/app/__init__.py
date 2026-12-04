@@ -1,6 +1,9 @@
 from config import Config
+
 if Config.START_SCHEDULER:
-    from gevent import monkey; monkey.patch_all()
+    from gevent import monkey
+
+    monkey.patch_all()
 
 """
 Ce fichier crée et initialise l'application et les extensions. Il charge la configuration
@@ -13,16 +16,28 @@ from flask import Flask, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.sqla_oauth2 import create_query_client_func, create_save_token_func
 
-from .extensions import db, migrate, limiter, login_manager, socketio, scheduler, cors, swagger, require_oauth, authorization
+from .extensions import (
+    db,
+    migrate,
+    limiter,
+    login_manager,
+    socketio,
+    scheduler,
+    cors,
+    swagger,
+    require_oauth,
+    authorization,
+)
 from app.services.services_cles_api import utiliser_cle
 
 import os
+
 # Authlib refuse l'OAuth sur une requête qu'il voit en HTTP.
 # Cette variable permet de tester en local sans HTTPS.
 if Config.AUTHLIB_INSECURE_TRANSPORT:
-    os.environ['AUTHLIB_INSECURE_TRANSPORT'] = '1'
+    os.environ["AUTHLIB_INSECURE_TRANSPORT"] = "1"
 else:
-    os.environ.pop('AUTHLIB_INSECURE_TRANSPORT', None)
+    os.environ.pop("AUTHLIB_INSECURE_TRANSPORT", None)
 
 
 def create_app(config: Config):
@@ -54,21 +69,23 @@ def create_app(config: Config):
     @login_manager.request_loader
     def load_user_from_request(req):
         view_func = app.view_functions.get(req.endpoint)
-        if not view_func or not getattr(view_func, '_allow_api_key', False):
+        if not view_func or not getattr(view_func, "_allow_api_key", False):
             return None
         cle = req.headers.get("X-API-KEY")
         return utiliser_cle(cle)
 
     # Importer et enregistrer le blueprint global API
     from app.controllers import api
-    app.register_blueprint(api, url_prefix='/api')
+
+    app.register_blueprint(api, url_prefix="/api")
     # Initialisation du swagger
     swagger.init_app(app)
 
-    #permet d'avoir accès au fichier upload
-    #ne pas supprimer
+    # permet d'avoir accès au fichier upload
+    # ne pas supprimer
     UPLOAD_FOLDER = os.path.join(os.getcwd(), Config.UPLOAD_BASE_FOLDER)
-    @app.route('/upload/<path:filename>')
+
+    @app.route("/upload/<path:filename>")
     def serve_file(filename):
         return send_from_directory(UPLOAD_FOLDER, filename)
 
@@ -79,15 +96,19 @@ def create_app(config: Config):
     class MyBearerTokenValidator(BearerTokenValidator):
         def authenticate_token(self, token_string):
             return OAuth2Token.query.filter_by(access_token=token_string).first()
+
     require_oauth.register_token_validator(MyBearerTokenValidator())
 
     # OAth2 setup
     query_client = create_query_client_func(db.session, OAuth2Client)
     save_token = create_save_token_func(db.session, OAuth2Token)
     authorization.init_app(app, query_client=query_client, save_token=save_token)
-    authorization.register_grant(AuthorizationCodeGrant, [OpenIDCode(require_nonce=False), CodeChallenge(required=False)])
+    authorization.register_grant(
+        AuthorizationCodeGrant, [OpenIDCode(require_nonce=False), CodeChallenge(required=False)]
+    )
 
     from .tasks import tasks
+
     if not scheduler.running and Config.START_SCHEDULER:
         socketio.start_background_task(scheduler.start)
     return socketio, app

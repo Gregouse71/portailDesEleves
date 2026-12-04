@@ -5,5 +5,6 @@ from config import Config
 socketio, app = create_app(Config)
 
 import os
+
 if __name__ == "__main__":
     socketio.run(app, debug=Config.DEBUG)

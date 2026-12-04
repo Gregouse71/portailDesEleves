@@ -7,7 +7,6 @@ import PermissionsManager from "./PermissionsManager";
 import UserCreation from "./UserCreation";
 import BaptemeManager from "./BaptemeManager";
 
-
 export default function Admin() {
     const navigate = useNavigate();
     const [baptemeOpen, setBaptemeOpen] = useState(true);
@@ -16,9 +15,19 @@ export default function Admin() {
 
     const sections = [
         { title: "Gestion du baptême", element: BaptemeManager, isOpen: baptemeOpen, trigger: setBaptemeOpen },
-        { title: "Base de données & Permissions", element: PermissionsManager, isOpen: permissionsOpen, trigger: setPermissionsOpen },
-        { title: "Ajout d'utilisateurs", element: UserCreation, isOpen: userCreationOpen, trigger: setUserCreationOpen },
-    ]
+        {
+            title: "Base de données & Permissions",
+            element: PermissionsManager,
+            isOpen: permissionsOpen,
+            trigger: setPermissionsOpen,
+        },
+        {
+            title: "Ajout d'utilisateurs",
+            element: UserCreation,
+            isOpen: userCreationOpen,
+            trigger: setUserCreationOpen,
+        },
+    ];
 
     return (
         <Container className="py-4">
@@ -29,7 +38,7 @@ export default function Admin() {
                 <h1 className="mb-0">Panneau Administrateur</h1>
             </div>
 
-            {sections.map((u, i) =>
+            {sections.map((u, i) => (
                 <div key={i} className="admin-section my-4">
                     <Button
                         variant="h2"
@@ -37,11 +46,17 @@ export default function Admin() {
                         onClick={() => u.trigger(!u.isOpen)}
                         onKeyDown={() => u.trigger(!u.isOpen)}
                     >
-                        <h2>{u.title} {u.isOpen ? <ChevronUp /> : <ChevronDown />}</h2>
+                        <h2>
+                            {u.title} {u.isOpen ? <ChevronUp /> : <ChevronDown />}
+                        </h2>
                     </Button>
-                    <Collapse in={u.isOpen}><div><u.element /></div></Collapse>
+                    <Collapse in={u.isOpen}>
+                        <div>
+                            <u.element />
+                        </div>
+                    </Collapse>
                 </div>
-            )}
+            ))}
         </Container>
     );
 }

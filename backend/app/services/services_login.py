@@ -24,27 +24,34 @@ mailBody = """
 </html>
 """
 
+
 def has_permission(user: Utilisateur, perm: str):
     """
     Vérifie si un l'utilisateur a la permission perm
     """
     return Permission.query.filter_by(utilisateur=user, permission=perm).count() > 0
 
-def get_permissions(page: int, per_page: int, pseudo: str, identite: str, email: str, promo: str, cycle: str, permission: str, est_baptise: str = ""):
+
+def get_permissions(
+    page: int,
+    per_page: int,
+    pseudo: str,
+    identite: str,
+    email: str,
+    promo: str,
+    cycle: str,
+    permission: str,
+    est_baptise: str = "",
+):
     """
     Récupère tous les utilisateurs avec leurs permissions, avec pagination et filtres par colonne.
     """
     query = Utilisateur.query.order_by(Utilisateur.nom_utilisateur)
-    
+
     if pseudo:
         query = query.filter(Utilisateur.nom_utilisateur.ilike(f"%{pseudo}%"))
     if identite:
-        query = query.filter(
-            or_(
-                Utilisateur.prenom.ilike(f"%{identite}%"),
-                Utilisateur.nom.ilike(f"%{identite}%")
-            )
-        )
+        query = query.filter(or_(Utilisateur.prenom.ilike(f"%{identite}%"), Utilisateur.nom.ilike(f"%{identite}%")))
     if email:
         query = query.filter(Utilisateur.email.ilike(f"%{email}%"))
     if promo:
@@ -63,14 +70,15 @@ def get_permissions(page: int, per_page: int, pseudo: str, identite: str, email:
             query = query.join(Utilisateur.permissions).filter(Permission.permission == permission)
 
     users = query.paginate(page=page, per_page=per_page)
-    
+
     result = []
     for u in users:
         d = u.to_dict()
         d["est_baptise"] = u.est_baptise
         result.append(d)
-        
+
     return {"permissions": result, "count": users.total}
+
 
 def send_reset_mail(username: str):
     """
@@ -83,38 +91,39 @@ def send_reset_mail(username: str):
         return False
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=15)
-    to_encode = {"sub": user.nom_utilisateur, "exp": expire} 
+    to_encode = {"sub": user.nom_utilisateur, "exp": expire}
     encoded_jwt = jwt.encode(to_encode, key, algorithm=algorithm)
 
     text = mailBody.format(encoded_jwt, user.nom_utilisateur)
     send_mail(user.email, "Réinitialisation de mot de passe", text)
     return True
 
-def check_pw(user: Utilisateur, password:str):
+
+def check_pw(user: Utilisateur, password: str):
     """
     Vérifie que c'est bien le mot de passe de l'utilisateur
     """
     hashed_password = user.mot_de_passe
-    if hashed_password.startswith('pbkdf2_sha256$'):
+    if hashed_password.startswith("pbkdf2_sha256$"):
         # It's an old Django hash.
         import hashlib
         import base64
-        
+
         try:
-            algo, iterations, salt, b64_hash = hashed_password.split('$', 3)
+            algo, iterations, salt, b64_hash = hashed_password.split("$", 3)
             iterations = int(iterations)
-            
+
             # The password in old db is utf-8 encoded
-            password_bytes = password.encode('utf-8')
-            salt_bytes = salt.encode('utf-8')
-            
+            password_bytes = password.encode("utf-8")
+            salt_bytes = salt.encode("utf-8")
+
             # Hash the provided password with the same salt and iterations
-            derived_key = hashlib.pbkdf2_hmac('sha256', password_bytes, salt_bytes, iterations, dklen=32)
-            
+            derived_key = hashlib.pbkdf2_hmac("sha256", password_bytes, salt_bytes, iterations, dklen=32)
+
             # Compare with the stored hash
             # The stored hash is base64 encoded.
             stored_hash_bytes = base64.b64decode(b64_hash)
-            
+
             if derived_key == stored_hash_bytes:
                 # Password is correct. Let's upgrade the hash to Argon2.
                 user.mot_de_passe = ph.hash(password)
@@ -125,7 +134,7 @@ def check_pw(user: Utilisateur, password:str):
         except Exception:
             # In case of any error in parsing or decoding, fail closed.
             return False
-            
+
     try:
         ph.verify(user.mot_de_passe, password)
         # If the password is correct and it was a legacy hash, rehash it.
@@ -135,6 +144,7 @@ def check_pw(user: Utilisateur, password:str):
         return True
     except (exceptions.VerifyMismatchError, exceptions.InvalidHash):
         return False
+
 
 def set_new_password(token: str, password: str):
     """
@@ -153,6 +163,7 @@ def set_new_password(token: str, password: str):
     db.session.commit()
     return True
 
+
 def generate_reset_token(user: Utilisateur) -> str:
     """
     Génère un token JWT pour la réinitialisation du mot de passe
@@ -160,6 +171,7 @@ def generate_reset_token(user: Utilisateur) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=15)
     to_encode = {"sub": user.nom_utilisateur, "exp": expire}
     return jwt.encode(to_encode, key, algorithm=algorithm)
+
 
 def set_password_admin(user_id: int, password: str) -> bool:
     """
@@ -171,4 +183,3 @@ def set_password_admin(user_id: int, password: str) -> bool:
     user.mot_de_passe = ph.hash(password)
     db.session.commit()
     return True
-

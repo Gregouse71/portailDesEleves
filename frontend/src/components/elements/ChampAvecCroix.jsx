@@ -1,6 +1,5 @@
 import { CloseButton, InputGroup } from "react-bootstrap";
 
-
 // Libellé et champ sur la même ligne, avec une petite croix dans le champ si celui-ci est rempli
 export default function ChampAvecCroix({ label, valeur, onClear, decalage = "0.75rem", children }) {
     return (

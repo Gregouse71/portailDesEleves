@@ -1,9 +1,17 @@
 .classement-bg-light {
     background-color: var(--global-light-gray);
-    box-shadow: 0 .125rem .25rem var(--shadow-color);
+    box-shadow: 0 0.125rem 0.25rem var(--shadow-color);
 }
 
-.classement-text-primary { color: var(--primary-color); }
-.classement-text-success { color: var(--success-color); }
-.classement-text-danger { color: var(--danger-color); }
-.classement-text-dark { color: var(--text-color); }
+.classement-text-primary {
+    color: var(--primary-color);
+}
+.classement-text-success {
+    color: var(--success-color);
+}
+.classement-text-danger {
+    color: var(--danger-color);
+}
+.classement-text-dark {
+    color: var(--text-color);
+}

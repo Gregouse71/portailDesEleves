@@ -111,8 +111,7 @@ export const chargerUtilisateurs = (promo = null) =>
  * Récupère la liste de toutes les promotions présentes dans la base.
  * @returns {Promise<Array<string>>}
  */
-export const obtenirListeDesPromos = () =>
-    createApiGet(`${UTILISATEUR_BASE_URL}/obtenir_liste_des_promos`)();
+export const obtenirListeDesPromos = () => createApiGet(`${UTILISATEUR_BASE_URL}/obtenir_liste_des_promos`)();
 
 /**
  * Récupère la liste des utilisateurs d'une promotion filtrée par cycles.
@@ -125,8 +124,7 @@ export const obtenirListeDesUtilisateurs = (promo, cycles) =>
 /**
  * Récupère la liste des prochains anniversaires.
  */
-export const obtenirProchainsAnnivs = () =>
-    createApiGet(`${UTILISATEUR_BASE_URL}/prochains_anniv`)();
+export const obtenirProchainsAnnivs = () => createApiGet(`${UTILISATEUR_BASE_URL}/prochains_anniv`)();
 
 /**
  * Définit la liste des fillots d'un utilisateur (réservé au VPP).
@@ -149,15 +147,13 @@ export const selectionnerMarrains = (user_id, marrains_id) =>
  * @param {number} user_id - ID de l'utilisateur
  * @param {Array<number>} co_ids - Liste des IDs des cos
  */
-export const changerCo = (user_id, co_ids) =>
-    createApiPost(`${UTILISATEUR_BASE_URL}/changer_co`)({ user_id, co_ids });
+export const changerCo = (user_id, co_ids) => createApiPost(`${UTILISATEUR_BASE_URL}/changer_co`)({ user_id, co_ids });
 
 /**
  * Supprime un lien de colocation avec un utilisateur donné.
  * @param {number} co_id - ID du co à retirer
  */
-export const supprimerCo = (co_id) =>
-    createApiDelete(`${UTILISATEUR_BASE_URL}/supprimer_co`)(co_id);
+export const supprimerCo = (co_id) => createApiDelete(`${UTILISATEUR_BASE_URL}/supprimer_co`)(co_id);
 
 /**
  * Recherche des utilisateurs par nom d'utilisateur, prénom, nom ou téléphone.

@@ -1,13 +1,27 @@
 from app.models import Association, Utilisateur
 from app.models.modules.models_cotisations import AssociationCotisation, AssociationCotisationUtilisateur
-from app.services.modules.services_cotisations import est_cotisant_asso, est_cotisant_biero, supprimer_membre_cotisation, ajouter_membre_cotisation
+from app.services.modules.services_cotisations import (
+    est_cotisant_asso,
+    est_cotisant_biero,
+    supprimer_membre_cotisation,
+    ajouter_membre_cotisation,
+)
 from datetime import datetime, timedelta
+
 
 class TestCotisations:
     def test_cotisation_creation_and_membership(app, db_initialized):
         # 1. Create association and user
         asso = Association(nom="TestAsso", ordre_importance=10, description="Test description")
-        user = Utilisateur(nom_utilisateur="testuser", prenom="Test", nom="User", promotion=23, email="test@example.com", cycle="ic", mot_de_passe_en_clair="1234")
+        user = Utilisateur(
+            nom_utilisateur="testuser",
+            prenom="Test",
+            nom="User",
+            promotion=23,
+            email="test@example.com",
+            cycle="ic",
+            mot_de_passe_en_clair="1234",
+        )
         db_initialized.session.add(asso)
         db_initialized.session.add(user)
         db_initialized.session.commit()
@@ -15,10 +29,7 @@ class TestCotisations:
         # 2. Create cotisation
         today = datetime.now().date()
         cot = AssociationCotisation(
-            nom="Cotisation Test",
-            association=asso,
-            date_debut=today,
-            date_fin=today + timedelta(days=10)
+            nom="Cotisation Test", association=asso, date_debut=today, date_fin=today + timedelta(days=10)
         )
         db_initialized.session.add(cot)
         db_initialized.session.commit()
@@ -59,26 +70,21 @@ class TestCotisations:
 
             # 1. Create cotisation
             r = client_admin.post(
-                f'/api/cotisations/{asso.id}/cotisation',
-                json={
-                    "nom": "Cotisation Biero 2026",
-                    "date_debut": today,
-                    "date_fin": future
-                }
+                f"/api/cotisations/{asso.id}/cotisation",
+                json={"nom": "Cotisation Biero 2026", "date_debut": today, "date_fin": future},
             )
             assert r.status_code == 201
             cot_id = r.json["cotisation"]["id"]
 
             # 2. Get cotisations list
-            r = client_admin.get(f'/api/cotisations/{asso.id}/cotisations')
+            r = client_admin.get(f"/api/cotisations/{asso.id}/cotisations")
             assert r.status_code == 200
             assert len(r.json) == 1
             assert r.json[0]["nom"] == "Cotisation Biero 2026"
 
             # 3. Add member
             r = client_admin.post(
-                f'/api/cotisations/{asso.id}/cotisation/{cot_id}/membres',
-                json={"utilisateur_id": test_user.id}
+                f"/api/cotisations/{asso.id}/cotisation/{cot_id}/membres", json={"utilisateur_id": test_user.id}
             )
             assert r.status_code == 201
 
@@ -87,7 +93,7 @@ class TestCotisations:
             assert est_cotisant_biero(test_user.id)
 
             # 4. Remove member
-            r = client_admin.delete(f'/api/cotisations/{asso.id}/cotisation/{cot_id}/membres/{test_user.id}')
+            r = client_admin.delete(f"/api/cotisations/{asso.id}/cotisation/{cot_id}/membres/{test_user.id}")
             assert r.status_code == 200
 
             # Check not cotisant

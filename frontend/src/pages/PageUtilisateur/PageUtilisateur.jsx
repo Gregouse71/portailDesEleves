@@ -1,15 +1,20 @@
-import { useRef } from 'react';
-import { obtenirDataUser, ajouterContenuUtilisateur, changerPhotoUtilisateur, changerBanniereUtilisateur } from '../../api/api_utilisateurs';
-import { useProtected } from '../../Protected';
-import TabInfo from './Info';
-import TabAsso from './Asso';
-import TabQuestions from './Question';
-import { useParams, useLocation } from 'react-router-dom';
-import { Container } from 'react-bootstrap';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import TabMedia from './Media';
-import TabTemplate from '../../components/templates/TabTemplate';
-import HeaderTemplate from '../../components/templates/HeaderTemplate';
+import { useRef } from "react";
+import {
+    obtenirDataUser,
+    ajouterContenuUtilisateur,
+    changerPhotoUtilisateur,
+    changerBanniereUtilisateur,
+} from "../../api/api_utilisateurs";
+import { useProtected } from "../../Protected";
+import TabInfo from "./Info";
+import TabAsso from "./Asso";
+import TabQuestions from "./Question";
+import { useParams, useLocation } from "react-router-dom";
+import { Container } from "react-bootstrap";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import TabMedia from "./Media";
+import TabTemplate from "../../components/templates/TabTemplate";
+import HeaderTemplate from "../../components/templates/HeaderTemplate";
 
 function PageUtilisateur() {
     const { userData } = useProtected();
@@ -26,13 +31,13 @@ function PageUtilisateur() {
             try {
                 const result = await ajouterContenuUtilisateur(id, file);
                 if (result.success) {
-                    if (type === 'photo') {
+                    if (type === "photo") {
                         await changerPhotoUtilisateur(id, result.mediaId);
-                    } else if (type === 'banniere') {
+                    } else if (type === "banniere") {
                         await changerBanniereUtilisateur(id, result.mediaId);
                     }
-                    queryClient.invalidateQueries(['donneesUtilisateur', id]);
-                    queryClient.invalidateQueries(['photosUtilisateur', id]);
+                    queryClient.invalidateQueries(["donneesUtilisateur", id]);
+                    queryClient.invalidateQueries(["photosUtilisateur", id]);
                 } else {
                     alert(`Erreur : ${result.message}`);
                 }
@@ -40,24 +45,26 @@ function PageUtilisateur() {
                 alert(`Erreur : ${error.message}`);
             }
         }
-        e.target.value = '';
+        e.target.value = "";
     };
 
     const { data: donneesUtilisateur, isLoading } = useQuery({
-        queryKey: ['donneesUtilisateur', id],
+        queryKey: ["donneesUtilisateur", id],
         queryFn: () => obtenirDataUser(id),
     });
 
-    if (isLoading) { return (<p>Chargement...</p>); }
+    if (isLoading) {
+        return <p>Chargement...</p>;
+    }
 
     const autoriseAModifier = userData.id == id || userData.is_superuser;
 
     // Helper to determine active tab based on URL path
     const getActiveKey = () => {
-        if (location.pathname.includes('assos')) return 'assos';
-        if (location.pathname.includes('questions')) return 'questions';
-        if (location.pathname.includes('media')) return 'media';
-        return 'info';
+        if (location.pathname.includes("assos")) return "assos";
+        if (location.pathname.includes("questions")) return "questions";
+        if (location.pathname.includes("media")) return "media";
+        return "info";
     };
 
     return (
@@ -67,10 +74,19 @@ function PageUtilisateur() {
                 banniere={donneesUtilisateur.banniere}
                 image={donneesUtilisateur.photo}
                 imageAlt={donneesUtilisateur.nom_utilisateur}
-                titre={<>
-                    {donneesUtilisateur.prenom} {donneesUtilisateur.surnom && <em>&quot;{donneesUtilisateur.surnom}&quot;</em>} {donneesUtilisateur.nom}
-                    {donneesUtilisateur.pronoms && <span style={{ fontSize: "0.7em" }}> <em>({donneesUtilisateur.pronoms})</em></span>}
-                </>}
+                titre={
+                    <>
+                        {donneesUtilisateur.prenom}{" "}
+                        {donneesUtilisateur.surnom && <em>&quot;{donneesUtilisateur.surnom}&quot;</em>}{" "}
+                        {donneesUtilisateur.nom}
+                        {donneesUtilisateur.pronoms && (
+                            <span style={{ fontSize: "0.7em" }}>
+                                {" "}
+                                <em>({donneesUtilisateur.pronoms})</em>
+                            </span>
+                        )}
+                    </>
+                }
                 avecDropdown={autoriseAModifier}
                 contenuDropdown={[
                     { can: true, onClick: () => logoInputRef.current?.click(), name: "Changer la photo" },
@@ -78,28 +94,40 @@ function PageUtilisateur() {
                 ]}
                 logoInputRef={logoInputRef}
                 banniereInputRef={banniereInputRef}
-                onLogoChange={(e) => handleFileUpload(e, 'photo')}
-                onBanniereChange={(e) => handleFileUpload(e, 'banniere')}
+                onLogoChange={(e) => handleFileUpload(e, "photo")}
+                onBanniereChange={(e) => handleFileUpload(e, "banniere")}
             />
 
-            <TabTemplate activeKey={getActiveKey()} tabs={[
-                {
-                    titre: "Infos", path: `/utilisateur/${id}`, key: "info", index: true,
-                    element: <TabInfo id={id} autoriseAModifier={autoriseAModifier} />
-                },
-                {
-                    titre: "Associations", path: `/utilisateur/${id}/assos`, key: "assos",
-                    element: <TabAsso id={id} autoriseAModifier={autoriseAModifier} />
-                },
-                {
-                    titre: "Questions/Réponses", path: `/utilisateur/${id}/questions`, key: "questions",
-                    element: <TabQuestions id={id} autoriseAModifier={autoriseAModifier} />
-                },
-                {
-                    titre: "Media", path: `/utilisateur/${id}/media`, key: "media",
-                    element: <TabMedia id={id} autoriseAModifier={autoriseAModifier} />
-                },
-            ]} />
+            <TabTemplate
+                activeKey={getActiveKey()}
+                tabs={[
+                    {
+                        titre: "Infos",
+                        path: `/utilisateur/${id}`,
+                        key: "info",
+                        index: true,
+                        element: <TabInfo id={id} autoriseAModifier={autoriseAModifier} />,
+                    },
+                    {
+                        titre: "Associations",
+                        path: `/utilisateur/${id}/assos`,
+                        key: "assos",
+                        element: <TabAsso id={id} autoriseAModifier={autoriseAModifier} />,
+                    },
+                    {
+                        titre: "Questions/Réponses",
+                        path: `/utilisateur/${id}/questions`,
+                        key: "questions",
+                        element: <TabQuestions id={id} autoriseAModifier={autoriseAModifier} />,
+                    },
+                    {
+                        titre: "Media",
+                        path: `/utilisateur/${id}/media`,
+                        key: "media",
+                        element: <TabMedia id={id} autoriseAModifier={autoriseAModifier} />,
+                    },
+                ]}
+            />
         </Container>
     );
 }

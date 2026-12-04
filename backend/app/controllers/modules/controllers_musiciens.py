@@ -4,10 +4,10 @@ from flask_login import login_required
 
 from app.services.modules.services_musiciens import get_musiciens
 
-controllers_musiciens = Blueprint('controllers_musiciens', __name__)
+controllers_musiciens = Blueprint("controllers_musiciens", __name__)
 
 
-@controllers_musiciens.get('')
+@controllers_musiciens.get("")
 @login_required
 def route_get_musiciens():
     """
@@ -17,18 +17,13 @@ def route_get_musiciens():
     - search : texte recherché dans le prénom, nom ou nom_utilisateur
     - niveau : niveau recherché
     """
-    instrument = request.args.get('instrument', None)
-    search = request.args.get('search', None)
-    niveau = request.args.get('niveau', None)
+    instrument = request.args.get("instrument", None)
+    search = request.args.get("search", None)
+    niveau = request.args.get("niveau", None)
 
-    data, error, status_code = get_musiciens(
-        instrument=instrument,
-        search=search,
-        niveau=niveau
-    )
+    data, error, status_code = get_musiciens(instrument=instrument, search=search, niveau=niveau)
 
     if error:
         return jsonify({"message": error}), status_code
 
     return jsonify(data), 200
-

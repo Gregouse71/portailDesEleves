@@ -1,14 +1,14 @@
-import { createContext, useContext, useEffect } from 'react';
-import Header from '../components/blocs/Header';
-import BlocSondage from '../components/blocs/blocSondage';
-import BlocChat from '../components/blocs/blocChat';
-import BlocAnniversaire from '../components/blocs/blocAnniversaire';
-import '../assets/styles/layout.scss';
-import { Outlet, useLocation } from 'react-router-dom';
-import { Container, Row, Col } from 'react-bootstrap';
-import BlocEvents from '../components/blocs/blocEvents';
-import BlocSoldes from '../components/blocs/blocSoldes';
-import Footer from '../components/blocs/Footer';
+import { createContext, useContext, useEffect } from "react";
+import Header from "../components/blocs/Header";
+import BlocSondage from "../components/blocs/blocSondage";
+import BlocChat from "../components/blocs/blocChat";
+import BlocAnniversaire from "../components/blocs/blocAnniversaire";
+import "../assets/styles/layout.scss";
+import { Outlet, useLocation } from "react-router-dom";
+import { Container, Row, Col } from "react-bootstrap";
+import BlocEvents from "../components/blocs/blocEvents";
+import BlocSoldes from "../components/blocs/blocSoldes";
+import Footer from "../components/blocs/Footer";
 
 const LayoutContext = createContext();
 
@@ -21,7 +21,7 @@ function ScrollToTop() {
             window.scrollTo({
                 top: 0,
                 left: 0,
-                behavior: 'smooth'
+                behavior: "smooth",
             });
         }, 0); // A small delay can help
 
@@ -32,7 +32,6 @@ function ScrollToTop() {
 }
 
 export function LayoutProvider({ children, theme, setTheme }) {
-
     return (
         <LayoutContext.Provider value={{ theme, setTheme }}>
             <ScrollToTop />

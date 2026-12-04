@@ -66,7 +66,6 @@ def _overwrite_file(file, association_name, existing_filename, is_miniature=Fals
     file.save(file_path_for_save)
 
 
-
 def _delete_file(filename, association_name, directory_name):
     UPLOAD_FOLDER = os.path.join(Config.UPLOAD_BASE_FOLDER, "associations", association_name, directory_name)
     file_path = os.path.join(UPLOAD_FOLDER, filename)
@@ -95,7 +94,19 @@ def _generate_pdf_thumbnail(pdf_path, output_dir):
     return None
 
 
-def add_publication(association: Association, titre: str, contenu: str, is_commentable: bool, a_cacher_to_cycles: list, a_cacher_aux_nouveaux: bool, is_publication_interne: bool, date_publication: datetime = None, fichier_joint: str = None, miniature: str = None, tags: list = None):
+def add_publication(
+    association: Association,
+    titre: str,
+    contenu: str,
+    is_commentable: bool,
+    a_cacher_to_cycles: list,
+    a_cacher_aux_nouveaux: bool,
+    is_publication_interne: bool,
+    date_publication: datetime = None,
+    fichier_joint: str = None,
+    miniature: str = None,
+    tags: list = None,
+):
     """
     Ajoute une publication à l'association
     """
@@ -131,20 +142,34 @@ def add_content_to_publication(publication_id: int, fichier_joint_file, miniatur
         mime_type_new, _ = mimetypes.guess_type(fichier_joint_file.filename)
 
         # Remplace uniquement les fichiers PDF existants
-        if mime_type_new == "application/pdf" and publication.fichier_joint and mimetypes.guess_type(publication.fichier_joint)[0] == "application/pdf":
+        if (
+            mime_type_new == "application/pdf"
+            and publication.fichier_joint
+            and mimetypes.guess_type(publication.fichier_joint)[0] == "application/pdf"
+        ):
             _overwrite_file(fichier_joint_file, publication.association.nom_dossier, publication.fichier_joint)
-            fichier_joint_path_for_save = os.path.join(Config.UPLOAD_BASE_FOLDER, "associations", publication.association.nom_dossier, "publications", publication.fichier_joint)
+            fichier_joint_path_for_save = os.path.join(
+                Config.UPLOAD_BASE_FOLDER,
+                "associations",
+                publication.association.nom_dossier,
+                "publications",
+                publication.fichier_joint,
+            )
         else:
-            new_filename, fichier_joint_path_for_save = _save_new_file(fichier_joint_file, publication.association.nom_dossier)
+            new_filename, fichier_joint_path_for_save = _save_new_file(
+                fichier_joint_file, publication.association.nom_dossier
+            )
             publication.fichier_joint = new_filename
-        
+
         if not miniature_file:
             if publication.miniature:
                 _delete_file(publication.miniature, publication.association.nom_dossier, "thumbnails")
                 publication.miniature = None
 
             if mime_type_new == "application/pdf":
-                output_dir = os.path.join(Config.UPLOAD_BASE_FOLDER, "associations", publication.association.nom_dossier, "thumbnails")
+                output_dir = os.path.join(
+                    Config.UPLOAD_BASE_FOLDER, "associations", publication.association.nom_dossier, "thumbnails"
+                )
                 if not os.path.exists(output_dir):
                     os.makedirs(output_dir)
                 publication.miniature = _generate_pdf_thumbnail(fichier_joint_path_for_save, output_dir)
@@ -152,7 +177,9 @@ def add_content_to_publication(publication_id: int, fichier_joint_file, miniatur
             elif mime_type_new and mime_type_new.startswith("image"):
                 publication.miniature = publication.fichier_joint
                 source_path = fichier_joint_path_for_save
-                thumbnail_dir = os.path.join(Config.UPLOAD_BASE_FOLDER, "associations", publication.association.nom_dossier, "thumbnails")
+                thumbnail_dir = os.path.join(
+                    Config.UPLOAD_BASE_FOLDER, "associations", publication.association.nom_dossier, "thumbnails"
+                )
                 if not os.path.exists(thumbnail_dir):
                     os.makedirs(thumbnail_dir)
                 destination_path = os.path.join(thumbnail_dir, publication.fichier_joint)
@@ -160,7 +187,9 @@ def add_content_to_publication(publication_id: int, fichier_joint_file, miniatur
 
     if miniature_file:
         if publication.miniature:
-            _overwrite_file(miniature_file, publication.association.nom_dossier, publication.miniature, is_miniature=True)
+            _overwrite_file(
+                miniature_file, publication.association.nom_dossier, publication.miniature, is_miniature=True
+            )
         else:
             new_filename, _ = _save_new_file(miniature_file, publication.association.nom_dossier, is_miniature=True)
             publication.miniature = new_filename
@@ -182,7 +211,7 @@ def modify_publication(
     tags: list = None,
     fichier_joint: str = "",
     miniature: str = "",
-    update_date: bool = False
+    update_date: bool = False,
 ):
     """
     Modifie une publication de l'association
@@ -195,16 +224,16 @@ def modify_publication(
         publication.a_cacher_to_cycles = a_cacher_to_cycles
         publication.a_cacher_aux_nouveaux = a_cacher_aux_nouveaux
         publication.is_publication_interne = is_publication_interne
-        
+
         if update_date:
             publication.date_publication = date_publication if date_publication else datetime.now(timezone.utc)
-            
+
         publication.tags = tags
 
         if not fichier_joint and publication.fichier_joint:
             _delete_file(publication.fichier_joint, publication.association.nom_dossier, "publications")
             publication.fichier_joint = None
-        
+
         if not miniature and publication.miniature:
             _delete_file(publication.miniature, publication.association.nom_dossier, "thumbnails")
             publication.miniature = None
@@ -338,7 +367,9 @@ def add_comment(publication: Publication, auteur: Utilisateur, contenu: str):
         auteur = Utilisateur.query.get(auteur.id)
         if auteur:
             if publication.is_commentable:
-                new_comment = Commentaire(auteur=auteur, contenu=contenu, date=datetime.now(timezone.utc), publication=publication)
+                new_comment = Commentaire(
+                    auteur=auteur, contenu=contenu, date=datetime.now(timezone.utc), publication=publication
+                )
                 db.session.add(new_comment)
                 db.session.commit()
                 return new_comment.id
@@ -407,7 +438,9 @@ def get_publications_by_tag(tag: str, page: int = 1, per: int = 20, search_query
     Renvoie toutes les publications avec un tag spécifique,
     en tenant compte des permissions de l'utilisateur actuel.
     """
-    query = Publication.query.outerjoin(Association, Association.id == Publication.id_association).filter(Publication.tags.contains(tag))
+    query = Publication.query.outerjoin(Association, Association.id == Publication.id_association).filter(
+        Publication.tags.contains(tag)
+    )
 
     if search_query:
         query = query.filter(Publication.titre.ilike(f"%{search_query}%"))
@@ -420,20 +453,16 @@ def get_publications_by_tag(tag: str, page: int = 1, per: int = 20, search_query
         # For now, I'll assume that if id_association is None, it's a global publication
         # and if it has an id_association, it needs to be checked.
         query = query.filter(
-            (Publication.id_association == None) |
-            (Publication.is_publication_interne.is_(False)) |
-            (Publication.id_association.in_(user_associations_ids))
+            (Publication.id_association == None)
+            | (Publication.is_publication_interne.is_(False))
+            | (Publication.id_association.in_(user_associations_ids))
         )
         # Filter out sensitive publications if user is not 'baptise'
         if not (current_user.est_baptise or current_user.est_superutilisateur):
-            
             query = query.filter(
                 and_(
                     Publication.a_cacher_aux_nouveaux.isnot(True),
-                    or_(
-                        Association.id.is_(None),
-                        Association.a_cacher_aux_nouveaux.isnot(True)
-                    )
+                    or_(Association.id.is_(None), Association.a_cacher_aux_nouveaux.isnot(True)),
                 )
             )
 

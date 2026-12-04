@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { requeteProposerSondage } from '../../api/api_sondages';  // Importation de la fonction proposerSondage
+import { requeteProposerSondage } from "../../api/api_sondages"; // Importation de la fonction proposerSondage
 import { useNavigate } from "react-router-dom";
 import { Form, Button, InputGroup, Alert } from "react-bootstrap";
-import PageRandom from '../../components/templates/PageRandom';
+import PageRandom from "../../components/templates/PageRandom";
 
 function ProposerSondage() {
     const navigate = useNavigate();
@@ -43,7 +43,8 @@ function ProposerSondage() {
     };
     // Fonction pour supprimer une réponse
     const removeReponse = (index) => {
-        if (reponses.length > 2) { // On peut seulement supprimer si il y a plus de 2 réponses
+        if (reponses.length > 2) {
+            // On peut seulement supprimer si il y a plus de 2 réponses
             const updatedReponses = reponses.filter((_, i) => i !== index);
             setReponses(updatedReponses);
         }
@@ -56,66 +57,56 @@ function ProposerSondage() {
         setReponses(updatedReponses);
     };
 
-    return <PageRandom
-        titre="Proposer un sondage"
-    >
-        <Form onSubmit={handleSubmit} className="mt-3">
-            <Form.Group className="mb-3">
-                <Form.Label>Question</Form.Label>
-                <Form.Control
-                    type="text"
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    required
-                />
-            </Form.Group>
+    return (
+        <PageRandom titre="Proposer un sondage">
+            <Form onSubmit={handleSubmit} className="mt-3">
+                <Form.Group className="mb-3">
+                    <Form.Label>Question</Form.Label>
+                    <Form.Control type="text" value={question} onChange={(e) => setQuestion(e.target.value)} required />
+                </Form.Group>
 
-            <Form.Group className="mb-3">
-                <Form.Label>Réponses</Form.Label>
-                {reponses.map((reponse, index) => (
-                    <InputGroup className="mb-2" key={index}>
-                        <Form.Control
-                            type="text"
-                            value={reponse}
-                            onChange={(e) => handleReponseChange(index, e.target.value)}
-                            required
-                        />
-                        {reponses.length > 2 && (
-                            <Button variant="danger" onClick={() => removeReponse(index)}>
-                                <img src="/assets/icons/delete.svg" alt="Supprimer" />
-                            </Button>
-                        )}
-                    </InputGroup>
-                ))}
-                {reponses.length < 4 && (
-                    <Button variant="outline-secondary border d-flex gap-1 justify-content-center" onClick={addReponse}>
-                        <img src="/assets/icons/plus.svg" alt="Ajouter" className="theme-icon" />
-                        <span>Rajouter une option</span>
-                    </Button>
-                )}
-            </Form.Group>
+                <Form.Group className="mb-3">
+                    <Form.Label>Réponses</Form.Label>
+                    {reponses.map((reponse, index) => (
+                        <InputGroup className="mb-2" key={index}>
+                            <Form.Control
+                                type="text"
+                                value={reponse}
+                                onChange={(e) => handleReponseChange(index, e.target.value)}
+                                required
+                            />
+                            {reponses.length > 2 && (
+                                <Button variant="danger" onClick={() => removeReponse(index)}>
+                                    <img src="/assets/icons/delete.svg" alt="Supprimer" />
+                                </Button>
+                            )}
+                        </InputGroup>
+                    ))}
+                    {reponses.length < 4 && (
+                        <Button
+                            variant="outline-secondary border d-flex gap-1 justify-content-center"
+                            onClick={addReponse}
+                        >
+                            <img src="/assets/icons/plus.svg" alt="Ajouter" className="theme-icon" />
+                            <span>Rajouter une option</span>
+                        </Button>
+                    )}
+                </Form.Group>
 
-            <Button variant="primary" type="submit" className="mb-3">
-                Soumettre
+                <Button variant="primary" type="submit" className="mb-3">
+                    Soumettre
+                </Button>
+            </Form>
+
+            {message && <Alert variant={message.includes("succès") ? "success" : "danger"}>{message}</Alert>}
+
+            {message && <Alert variant={message.includes("succès") ? "success" : "danger"}>{message}</Alert>}
+
+            <Button variant="secondary" onClick={() => navigate("/")}>
+                Retour
             </Button>
-        </Form>
-
-        {message && (
-            <Alert variant={message.includes("succès") ? "success" : "danger"}>
-                {message}
-            </Alert>
-        )}
-
-      {message && (
-        <Alert variant={message.includes("succès") ? "success" : "danger"}>
-          {message}
-        </Alert>
-      )}
-
-      <Button variant="secondary" onClick={() => navigate("/")}>
-        Retour
-      </Button>
-    </PageRandom>;
+        </PageRandom>
+    );
 }
 
 export default ProposerSondage;
