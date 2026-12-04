@@ -9,27 +9,33 @@ import {
     supprimerCotisation,
     ajouterMembreCotisation,
     supprimerMembreCotisation,
-    exporterMembresCotisation
+    exporterMembresCotisation,
 } from "../../api/modules/api_cotisations";
 import { obtenirDataUser } from "../../api/api_utilisateurs";
 import DropdownEditer from "../../components/elements/DropdownEditer";
 import Autocomplete from "../../components/elements/Autocompletion";
 import OngletTemplate from "../../components/templates/OngletTemplate";
 
-const format_date = (s) => s ? new Date(s).toLocaleDateString("fr-FR") : "Non précisé";
+const format_date = (s) => (s ? new Date(s).toLocaleDateString("fr-FR") : "Non précisé");
 
 function Cotisant({ userId, onRemove }) {
     const { data } = useQuery({
-        queryKey: ['donneesUtilisateur', userId],
+        queryKey: ["donneesUtilisateur", userId],
         queryFn: () => obtenirDataUser(userId),
     });
 
-    if (!data) return <ListGroup.Item className="d-flex justify-content-between align-items-center py-1 text-muted small">...</ListGroup.Item>;
+    if (!data)
+        return (
+            <ListGroup.Item className="d-flex justify-content-between align-items-center py-1 text-muted small">
+                ...
+            </ListGroup.Item>
+        );
 
     return (
         <ListGroup.Item className="d-flex justify-content-between align-items-center py-1">
             <div>
-                {data.prenom} {data.nom} {data.cycle}{data.promotion}
+                {data.prenom} {data.nom} {data.cycle}
+                {data.promotion}
             </div>
             <Button variant="danger" className="p-0" onClick={onRemove}>
                 &times;
@@ -43,15 +49,19 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
     const [isModifying, setIsModifying] = useState(isNew);
     const [showMembres, setShowMembres] = useState(false);
 
-    const [formState, setFormState] = useState(isNew ? {
-        nom: "",
-        date_debut: "",
-        date_fin: ""
-    } : {
-        nom: cotisationData.nom,
-        date_debut: cotisationData.date_debut,
-        date_fin: cotisationData.date_fin
-    });
+    const [formState, setFormState] = useState(
+        isNew
+            ? {
+                  nom: "",
+                  date_debut: "",
+                  date_fin: "",
+              }
+            : {
+                  nom: cotisationData.nom,
+                  date_debut: cotisationData.date_debut,
+                  date_fin: cotisationData.date_fin,
+              },
+    );
 
     const mutation = useMutation({
         mutationFn: async () => {
@@ -62,13 +72,13 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
             }
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['cotisations_asso', association_id]);
+            queryClient.invalidateQueries(["cotisations_asso", association_id]);
             if (isNew) {
                 stopCreating();
             } else {
                 setIsModifying(false);
             }
-        }
+        },
     });
 
     const deleteMutation = useMutation({
@@ -76,8 +86,8 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
             await supprimerCotisation(association_id, id);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['cotisations_asso', association_id]);
-        }
+            queryClient.invalidateQueries(["cotisations_asso", association_id]);
+        },
     });
 
     const addMemberMutation = useMutation({
@@ -85,8 +95,8 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
             await ajouterMembreCotisation(association_id, id, user_id);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['cotisations_asso', association_id]);
-        }
+            queryClient.invalidateQueries(["cotisations_asso", association_id]);
+        },
     });
 
     const removeMemberMutation = useMutation({
@@ -94,8 +104,8 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
             await supprimerMembreCotisation(association_id, id, user_id);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['cotisations_asso', association_id]);
-        }
+            queryClient.invalidateQueries(["cotisations_asso", association_id]);
+        },
     });
 
     if (isModifying) {
@@ -136,10 +146,23 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
                             </Col>
                         </Row>
                         <div className="d-flex gap-2">
-                            <Button variant="success" onClick={mutation.mutate} disabled={!formState.nom || !formState.date_debut || !formState.date_fin}>
+                            <Button
+                                variant="success"
+                                onClick={mutation.mutate}
+                                disabled={!formState.nom || !formState.date_debut || !formState.date_fin}
+                            >
                                 Valider
                             </Button>
-                            <Button variant="secondary" onClick={() => { if (isNew) { stopCreating() } else { setIsModifying(false) } }}>
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    if (isNew) {
+                                        stopCreating();
+                                    } else {
+                                        setIsModifying(false);
+                                    }
+                                }}
+                            >
                                 Annuler
                             </Button>
                         </div>
@@ -159,34 +182,42 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
                     <div>
                         <Card.Title className="mb-1 d-flex align-items-center gap-2">
                             {cotisationData.nom}
-                            {isActive ? (
-                                <Badge bg="success">Active</Badge>
-                            ) : (
-                                <Badge bg="secondary">Inactive</Badge>
-                            )}
+                            {isActive ? <Badge bg="success">Active</Badge> : <Badge bg="secondary">Inactive</Badge>}
                         </Card.Title>
                         <div className="text-muted small mb-2">
                             Du {format_date(cotisationData.date_debut)} au {format_date(cotisationData.date_fin)}
                         </div>
-                        <div>
-                            Nombre de cotisants : {cotisationData.membres?.length || 0}
-                        </div>
+                        <div>Nombre de cotisants : {cotisationData.membres?.length || 0}</div>
                     </div>
                     {canModify && (
                         <div className="ms-auto d-flex align-items-center gap-2 flex-shrink-0 ps-3">
-                            <DropdownEditer list={[
-                                { can: true, onClick: () => setShowMembres(!showMembres), name: showMembres ? "Masquer membres" : "Gérer les membres" },
-                                { can: true, onClick: () => exporterMembresCotisation(association_id, id), name: "Exporter CSV" },
-                                { can: true, onClick: () => setIsModifying(true), name: "Modifier" },
-                                "divider",
-                                {
-                                    can: true, onClick: () => {
-                                        if (window.confirm("Êtes-vous sûr de vouloir supprimer cette cotisation ?")) {
-                                            deleteMutation.mutate();
-                                        }
-                                    }, name: "Supprimer"
-                                }
-                            ]} />
+                            <DropdownEditer
+                                list={[
+                                    {
+                                        can: true,
+                                        onClick: () => setShowMembres(!showMembres),
+                                        name: showMembres ? "Masquer membres" : "Gérer les membres",
+                                    },
+                                    {
+                                        can: true,
+                                        onClick: () => exporterMembresCotisation(association_id, id),
+                                        name: "Exporter CSV",
+                                    },
+                                    { can: true, onClick: () => setIsModifying(true), name: "Modifier" },
+                                    "divider",
+                                    {
+                                        can: true,
+                                        onClick: () => {
+                                            if (
+                                                window.confirm("Êtes-vous sûr de vouloir supprimer cette cotisation ?")
+                                            ) {
+                                                deleteMutation.mutate();
+                                            }
+                                        },
+                                        name: "Supprimer",
+                                    },
+                                ]}
+                            />
                         </div>
                     )}
                 </div>
@@ -198,7 +229,7 @@ function CotisationCard({ isNew, id, association_id, canModify, cotisationData, 
                             <Autocomplete
                                 placeholder="Rechercher un utilisateur..."
                                 onSelect={(user) => addMemberMutation.mutate(user.id)}
-                                filter={u => !cotisationData.membres.map(u => u.id).includes(u.id)}
+                                filter={(u) => !cotisationData.membres.map((u) => u.id).includes(u.id)}
                             />
                         </div>
 
@@ -231,19 +262,19 @@ export default function AssoCotisations({ asso_id, membreData }) {
     const [isCreating, setIsCreating] = useState(false);
 
     const { data: cotisations = [], isLoading } = useQuery({
-        queryKey: ['cotisations_asso', asso_id],
+        queryKey: ["cotisations_asso", asso_id],
         queryFn: () => obtenirCotisationsAsso(asso_id),
     });
 
     const canModify = userData.is_superuser || membreData.autorise;
 
-    return <OngletTemplate
-        titre="Gestion des Cotisations"
-        isLoading={isLoading}
-        avecDropdown={canModify && !isCreating} contenuDropdown={[
-            { can: true, onClick: () => setIsCreating(true), name: "Créer une cotisation" },
-        ]}
-    >
+    return (
+        <OngletTemplate
+            titre="Gestion des Cotisations"
+            isLoading={isLoading}
+            avecDropdown={canModify && !isCreating}
+            contenuDropdown={[{ can: true, onClick: () => setIsCreating(true), name: "Créer une cotisation" }]}
+        >
             {isCreating && (
                 <CotisationCard
                     isNew={true}
@@ -268,5 +299,6 @@ export default function AssoCotisations({ asso_id, membreData }) {
                     />
                 ))
             )}
-    </OngletTemplate>;
+        </OngletTemplate>
+    );
 }

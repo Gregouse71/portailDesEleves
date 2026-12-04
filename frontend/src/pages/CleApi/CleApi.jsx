@@ -77,7 +77,9 @@ export default function CleApi() {
                 ))}
                 {liste.length === 0 && (
                     <tr>
-                        <td colSpan={6} className="text-center text-muted">{vide}</td>
+                        <td colSpan={6} className="text-center text-muted">
+                            {vide}
+                        </td>
                     </tr>
                 )}
             </tbody>
@@ -99,16 +101,16 @@ export default function CleApi() {
                 <Card.Header>Mes clés d&apos;API</Card.Header>
                 <Card.Body>
                     <div className="mb-2">
-                        Une clé personnelle permet aux outils des élèves (Equipaps, Pain de Mine, OpenFlow...)
-                        de récupérer la base élèves depuis le portail : identifiant, login, prénom,
-                        nom, email, promotion, cycle et photo. La clé est affichée <b>une seule fois</b> à la création,
-                        garde-la précieusement, et révoque-la si elle fuit. Un outil l&apos;envoie
-                        dans l&apos;en-tête <code>X-API-Key</code>.
+                        Une clé personnelle permet aux outils des élèves (Equipaps, Pain de Mine, OpenFlow...) de
+                        récupérer la base élèves depuis le portail : identifiant, login, prénom, nom, email, promotion,
+                        cycle et photo. La clé est affichée <b>une seule fois</b> à la création, garde-la précieusement,
+                        et révoque-la si elle fuit. Un outil l&apos;envoie dans l&apos;en-tête <code>X-API-Key</code>.
                     </div>
 
                     {!eligible && (
                         <Alert variant="info" className="mb-0">
-                            La création de clés d&apos;API nécessite l&apos;autorisation du VP Geek. Tu ne possèdes pas encore cette autorisation.
+                            La création de clés d&apos;API nécessite l&apos;autorisation du VP Geek. Tu ne possèdes pas
+                            encore cette autorisation.
                         </Alert>
                     )}
 
@@ -119,7 +121,9 @@ export default function CleApi() {
                                 Elle ne sera <b>plus jamais affichée</b> :
                                 <code className="ms-2 user-select-all">{valeurCreee}</code>
                             </p>
-                            <Button size="sm" onClick={copier}>Copier</Button>
+                            <Button size="sm" onClick={copier}>
+                                Copier
+                            </Button>
                             <Button
                                 size="sm"
                                 variant="outline-success"
@@ -131,7 +135,11 @@ export default function CleApi() {
                         </Alert>
                     )}
 
-                    {erreur && <Alert variant="danger" onClose={() => setErreur(null)} dismissible>{erreur}</Alert>}
+                    {erreur && (
+                        <Alert variant="danger" onClose={() => setErreur(null)} dismissible>
+                            {erreur}
+                        </Alert>
+                    )}
 
                     {eligible && (
                         <>

@@ -14,7 +14,7 @@ def task_sondage():
     with scheduler.app.app_context():
         sondage_suivant()
 
+
 # @scheduler.task("cron", id="task_sondage", day="*", hour="*", minute="*")
 # def test_task():
 #     print("Task running")
-

@@ -3,17 +3,17 @@ from datetime import datetime
 
 from app.models.models_utilisateurs import Utilisateur
 
+
 class Message(db.Model):
-    __tablename__ = 'chat_messages'
+    __tablename__ = "chat_messages"
     # ID du message
     id = db.Column(db.Integer, primary_key=True)
 
     # Éléments ajoutés à la création de l'association — Modifiables par les membres de l'association
     text = db.Column(db.String(1000), nullable=False)
     date = db.Column(db.DateTime, nullable=False)
-    utilisateur_id = db.Column(db.Integer, db.ForeignKey('utilisateurs_utilisateur.id'))
-    utilisateur = db.relationship('Utilisateur', back_populates='messages')
-
+    utilisateur_id = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"))
+    utilisateur = db.relationship("Utilisateur", back_populates="messages")
 
     def __init__(self, text: str, author: Utilisateur, date: datetime):
         """
@@ -29,5 +29,5 @@ class Message(db.Model):
             "time": self.date.isoformat() + "Z" if self.date else None,
             "author": self.utilisateur.nom_utilisateur,
             "author_id": self.utilisateur.id,
-            "id": self.id
+            "id": self.id,
         }

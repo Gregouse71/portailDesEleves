@@ -1,35 +1,50 @@
 .leaderboard-table {
-  .leaderboard-rank-cell,
-  .leaderboard-score {
-    width: 1%;
-    white-space: nowrap;
-    text-align: center;
-    padding: 0.35rem 0.5rem;
-  }
+    .leaderboard-rank-cell,
+    .leaderboard-score {
+        width: 1%;
+        white-space: nowrap;
+        text-align: center;
+        padding: 0.35rem 0.5rem;
+    }
 
-  .leaderboard-user-info {
-    max-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 0.35rem 0.5rem;
-  }
+    .leaderboard-user-info {
+        max-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 0.35rem 0.5rem;
+    }
 }
 
 .leaderboard-rank {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-weight: bold;
-  font-size: 0.8rem;
-  margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-weight: bold;
+    font-size: 0.8rem;
+    margin: 0 auto;
 
-  &.rank-1 { background-color: #FFD700; color: #fff; }
-  &.rank-2 { background-color: #C0C0C0; color: #fff; }
-  &.rank-3 { background-color: #CD7F32; color: #fff; }
-  &.rank-other { background-color: var(--secondary-color); color: var(--global-white); }
-  &.rank-separator { background: transparent; color: var(--secondary-color); }
+    &.rank-1 {
+        background-color: #ffd700;
+        color: #fff;
+    }
+    &.rank-2 {
+        background-color: #c0c0c0;
+        color: #fff;
+    }
+    &.rank-3 {
+        background-color: #cd7f32;
+        color: #fff;
+    }
+    &.rank-other {
+        background-color: var(--secondary-color);
+        color: var(--global-white);
+    }
+    &.rank-separator {
+        background: transparent;
+        color: var(--secondary-color);
+    }
 }

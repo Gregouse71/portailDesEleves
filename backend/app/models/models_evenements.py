@@ -2,27 +2,29 @@ from app import db
 from datetime import datetime, time
 from app.models.models_associations import Association
 
+
 def _iso(dt):
     if dt is None:
         return None
     if dt.tzinfo is None:
-        return dt.isoformat() + "Z"   # naïf = UTC (événements ponctuels)
-    return dt.isoformat() 
+        return dt.isoformat() + "Z"  # naïf = UTC (événements ponctuels)
+    return dt.isoformat()
+
 
 def est_valide_liste_de_jours(liste_jours):
     for jour in liste_jours:
-        if jour not in ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']:
+        if jour not in ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]:
             return False
     return True
 
 
-class Evenement (db.Model):
-    __tablename__ = 'evenements_evenement'
+class Evenement(db.Model):
+    __tablename__ = "evenements_evenement"
     # ID de l'évènement
     id = db.Column(db.Integer, primary_key=True)
     # ID de l'association organisatrice
-    id_association = db.Column(db.Integer, db.ForeignKey('associations_association.id'), nullable=True)
-    association = db.relationship('Association', back_populates='evenements')
+    id_association = db.Column(db.Integer, db.ForeignKey("associations_association.id"), nullable=True)
+    association = db.relationship("Association", back_populates="evenements")
     nom_association = db.Column(db.String(1000), nullable=False)
     # elements ajoutés à la création de l'évènement - Modifiables par les membres de l'association
     nom = db.Column(db.String(1000), nullable=False)
@@ -40,8 +42,20 @@ class Evenement (db.Model):
     # les evenements periodiques ne seront pas affichés ces jours la
     dates_annulation = db.Column(db.JSON, nullable=True)
 
-    def __init__(self, id_association: int, nom: str, description: str, lieu: str, evenement_periodique: bool, date_de_debut: datetime = None, date_de_fin: datetime = None, jours_de_la_semaine: list = None, heure_de_debut: time = None, heure_de_fin: time = None):
-        """"
+    def __init__(
+        self,
+        id_association: int,
+        nom: str,
+        description: str,
+        lieu: str,
+        evenement_periodique: bool,
+        date_de_debut: datetime = None,
+        date_de_fin: datetime = None,
+        jours_de_la_semaine: list = None,
+        heure_de_debut: time = None,
+        heure_de_fin: time = None,
+    ):
+        """ "
         Crée un nouvel évènement
         """
         self.id_association = id_association
@@ -56,7 +70,8 @@ class Evenement (db.Model):
                 self.jours_de_la_semaine = jours_de_la_semaine
             else:
                 raise ValueError(
-                    "Liste de jours de la semaine invalide (exemple de format accepte : ['lundi', 'mercredi'])")
+                    "Liste de jours de la semaine invalide (exemple de format accepte : ['lundi', 'mercredi'])"
+                )
             self.heure_de_debut = heure_de_debut
             self.heure_de_fin = heure_de_fin
             self.date_de_debut = None
@@ -72,22 +87,20 @@ class Evenement (db.Model):
 
         # self.create_evenement_folder()
 
-    def __update__(self,
-                   nom: str = None,
-                   description: str = None,
-                   lieu: str = None,
-                   evenement_masque: bool = None,
-
-                   evenement_periodique: bool = None,
-
-                   date_de_debut: datetime = None,
-                   date_de_fin: datetime = None,
-
-                   jours_de_la_semaine: list = None,
-                   heure_de_debut: time = None,
-                   heure_de_fin: time = None,
-                   ):
-        """            
+    def __update__(
+        self,
+        nom: str = None,
+        description: str = None,
+        lieu: str = None,
+        evenement_masque: bool = None,
+        evenement_periodique: bool = None,
+        date_de_debut: datetime = None,
+        date_de_fin: datetime = None,
+        jours_de_la_semaine: list = None,
+        heure_de_debut: time = None,
+        heure_de_fin: time = None,
+    ):
+        """
         Modifie les valeurs d'un évènement, puis met a jour la base de donnee.
 
         Les formats a respecter sont listes si apres. Cette doumentation fait autorite
@@ -100,7 +113,7 @@ class Evenement (db.Model):
         - nom : str
             Nom de l'évènement, peut contenir des accents et des caracteres speciaux.
         - description : str
-            Description de l'évènement, peut contenir des accents et des caracteres speciaux 
+            Description de l'évènement, peut contenir des accents et des caracteres speciaux
             ainsi que des sauts de ligne et des informations de mise en page HTML.
         - date_de_debut : datetime
             Date de début de l'évènement au format datetime
@@ -170,49 +183,50 @@ class Evenement (db.Model):
             "jours_de_la_semaine": self.jours_de_la_semaine,
             "heure_de_debut": self.heure_de_debut.strftime("%H:%M") if self.heure_de_debut else None,
             "heure_de_fin": self.heure_de_fin.strftime("%H:%M") if self.heure_de_fin else None,
-            "dates_annulation": [date.isoformat() + "Z" for date in self.dates_annulation]
+            "dates_annulation": [date.isoformat() + "Z" for date in self.dates_annulation],
         }
 
- #   def create_evenement_folder(self) :
+        #   def create_evenement_folder(self) :
         """
         Crée un dossier pour l'évènement
         """
         # nettoyer le nom de l'association en ne gardant que les caractères alphanumériques en minuscule
 
-       # os.mkdir(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}_{self.heure.replace(':','')}")
+        # os.mkdir(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}_{self.heure.replace(':','')}")
 
-    # def remove_evenement_folder(self) :
+        # def remove_evenement_folder(self) :
         """
         Supprime le dossier de l'évènement
         """
         # shutil.rmtree(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}_{self.heure.replace(':','')}")
 
-    # def change_visibility(self) :
+        # def change_visibility(self) :
         """
         Change la visibilité de l'évènement
         """
-     #   self.evenement_masque = not self.evenement_masque
+        #   self.evenement_masque = not self.evenement_masque
 
-   # def add_img(self, file,img_order : int) :
+        # def add_img(self, file,img_order : int) :
         """
         Ajoute une image à l'évènement
         """
-    #    file_path = f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{img_order}_{file.filename}"
+        #    file_path = f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{img_order}_{file.filename}"
 
-     #   file.save(file_path)
+        #   file.save(file_path)
 
-    # def remove_img(self, img_order : int) :
+        # def remove_img(self, img_order : int) :
         """"
         Supprime une image de l'évènement
         """
-     #   for file in os.listdir(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}"):
-      #      if file.startswith(f"{img_order}_"):
-       #         file_path = f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{file}"
-        #        os.remove(file_path)
-        #       break
 
-        # mettre à jour les ordres des images restantes
-        # for file in os.listdir(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}"):
-        #   if int(file.split('_')[0]) > img_order:
-        #      os.rename(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{file}",
-        #               f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{int(file.split('_')[0])-1}_{file.split('_')[1]}")
+    #   for file in os.listdir(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}"):
+    #      if file.startswith(f"{img_order}_"):
+    #         file_path = f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{file}"
+    #        os.remove(file_path)
+    #       break
+
+    # mettre à jour les ordres des images restantes
+    # for file in os.listdir(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}"):
+    #   if int(file.split('_')[0]) > img_order:
+    #      os.rename(f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{file}",
+    #               f"app/static/associations/{self.nom_dossier}/evenements/{self.date}/{int(file.split('_')[0])-1}_{file.split('_')[1]}")

@@ -18,19 +18,19 @@ export default function SoifGuard() {
     const [mode, setMode] = useState("conso");
 
     const { data: octoPermission = false } = useQuery({
-        queryKey: ['permOcto'],
+        queryKey: ["permOcto"],
         queryFn: () => verifierPermission({}, "octo", userData.id),
     });
     const { data: bieroPermission = false } = useQuery({
-        queryKey: ['permBiero'],
+        queryKey: ["permBiero"],
         queryFn: () => verifierPermission({}, "biero", userData.id),
     });
     const { data: octoAdminPermission = false } = useQuery({
-        queryKey: ['permAdminOcto'],
+        queryKey: ["permAdminOcto"],
         queryFn: () => verifierPermission({}, "admin_octo", userData.id),
     });
     const { data: bieroAdminPermission = false } = useQuery({
-        queryKey: ['permAdminBiero'],
+        queryKey: ["permAdminBiero"],
         queryFn: () => verifierPermission({}, "admin_biero", userData.id),
     });
 
@@ -56,11 +56,20 @@ export default function SoifGuard() {
 
         setMode(newMode);
         switch (newMode) {
-            case "conso": navigate("/soifguard"); break;
-            case "liste": navigate("/soifguard/liste"); break;
-            case "operations": navigate("/soifguard/operations"); break;
-            case "permissions": navigate("/soifguard/permissions"); break;
-            default: return;
+            case "conso":
+                navigate("/soifguard");
+                break;
+            case "liste":
+                navigate("/soifguard/liste");
+                break;
+            case "operations":
+                navigate("/soifguard/operations");
+                break;
+            case "permissions":
+                navigate("/soifguard/permissions");
+                break;
+            default:
+                return;
         }
     };
 
@@ -72,23 +81,20 @@ export default function SoifGuard() {
         <div className="soifguard-container">
             <div className="header">
                 <div className="center header-buttons">
-                    <Button variant="secondary" onClick={() => navigate("/direction")} >Retour</Button>
+                    <Button variant="secondary" onClick={() => navigate("/direction")}>
+                        Retour
+                    </Button>
                 </div>
                 <h1>SoifGuard {categorie && `(${categorie})`}</h1>
 
-                {((categorie === "biero" && bieroAdminPermission) || (categorie === "octo" && octoAdminPermission))
-                    &&
-                    <Form.Select
-                        style={{ width: 'auto' }}
-                        value={mode}
-                        onChange={changeMode}
-                        aria-label="Mode"
-                    >
+                {((categorie === "biero" && bieroAdminPermission) || (categorie === "octo" && octoAdminPermission)) && (
+                    <Form.Select style={{ width: "auto" }} value={mode} onChange={changeMode} aria-label="Mode">
                         <option value="conso">Consommation</option>
                         <option value="liste">Liste</option>
                         <option value="operations">Historique</option>
                         <option value="permissions">Permissions</option>
-                    </Form.Select>}
+                    </Form.Select>
+                )}
 
                 <div className="header-buttons">
                     {(octoPermission || octoAdminPermission) && (
@@ -110,18 +116,26 @@ export default function SoifGuard() {
                     )}
                 </div>
             </div>
-            {categorie &&
+            {categorie && (
                 <Routes>
-                    <Route index element={
-                        <Consommation
-                            key={categorie}
-                            categorie={categorie}
-                            perms={(categorie === "octo" && octoAdminPermission) || (categorie === "biero" && bieroAdminPermission)}
-                        />} />
+                    <Route
+                        index
+                        element={
+                            <Consommation
+                                key={categorie}
+                                categorie={categorie}
+                                perms={
+                                    (categorie === "octo" && octoAdminPermission) ||
+                                    (categorie === "biero" && bieroAdminPermission)
+                                }
+                            />
+                        }
+                    />
                     <Route path="liste" element={<Liste categorie={categorie} />} />
                     <Route path="operations" element={<Operations categorie={categorie} />} />
                     <Route path="permissions" element={<Permissions categorie={categorie} />} />
-                </Routes>}
+                </Routes>
+            )}
         </div>
     );
 }

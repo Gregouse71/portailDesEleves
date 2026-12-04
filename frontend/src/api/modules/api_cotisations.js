@@ -41,7 +41,9 @@ export const supprimerCotisation = (association_id, cotisation_id) =>
  * @param {number} user_id - ID de l'utilisateur à ajouter
  */
 export const ajouterMembreCotisation = (association_id, cotisation_id, user_id) =>
-    createApiPost(`${COTISATIONS_BASE_URL}/${association_id}/cotisation/${cotisation_id}/membres`)({ utilisateur_id: user_id });
+    createApiPost(`${COTISATIONS_BASE_URL}/${association_id}/cotisation/${cotisation_id}/membres`)({
+        utilisateur_id: user_id,
+    });
 
 /**
  * Retire un utilisateur d'une cotisation.

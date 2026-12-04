@@ -56,8 +56,7 @@ export const toggleCotisation = createApiPut(`${SOIFGUARD_BASE_URL}/toggle_cotis
  * Récupère le plafond de dette maximale autorisée pour une association ("octo" ou "biero").
  * @param {"octo"|"biero"} asso - Association concernée
  */
-export const obtenirDetteMaxi = (asso) =>
-    createApiGet(`${SOIFGUARD_BASE_URL}/get_negatif_max`)({}, asso);
+export const obtenirDetteMaxi = (asso) => createApiGet(`${SOIFGUARD_BASE_URL}/get_negatif_max`)({}, asso);
 
 /**
  * Récupère la liste paginée des dernières opérations Soifguard.

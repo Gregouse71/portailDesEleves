@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Form, ListGroup, Spinner } from 'react-bootstrap';
-import { searchUsers } from '../../api/api_utilisateurs';
-import "../../assets/styles/autocomplete.scss"
+import { useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Form, ListGroup, Spinner } from "react-bootstrap";
+import { searchUsers } from "../../api/api_utilisateurs";
+import "../../assets/styles/autocomplete.scss";
 
 export function useDebounce(valeur, delai = 250) {
     const [valeurDebounced, setValeurDebounced] = useState(valeur);
@@ -25,29 +25,34 @@ export function normaliserResultats(reponse) {
 }
 
 export function libelleUtilisateur(u) {
-    if (u.prenom && u.nom && u.cycle && u.promotion)
-        return `${u.prenom} ${u.nom} ${u.cycle}${u.promotion}`
+    if (u.prenom && u.nom && u.cycle && u.promotion) return `${u.prenom} ${u.nom} ${u.cycle}${u.promotion}`;
     if (u.nom_utilisateur) return u.nom_utilisateur;
-    if (u.prenom || u.nom) return `${u.prenom ?? ''} ${u.nom ?? ''}`.trim();
+    if (u.prenom || u.nom) return `${u.prenom ?? ""} ${u.nom ?? ""}`.trim();
     return `#${u.id}`;
 }
 
 /**
  * Champ d'autocomplétion basé sur POST /users/search (searchUsers).
  */
-function Autocomplete({ onSelect, filter=() => true, placeholder, valeurInitiale = '', longueurMin = 2, estSelectionInitial = false }) {
+function Autocomplete({
+    onSelect,
+    filter = () => true,
+    placeholder,
+    valeurInitiale = "",
+    longueurMin = 2,
+    estSelectionInitial = false,
+}) {
     const [texte, setTexte] = useState(valeurInitiale);
     const [ouvert, setOuvert] = useState(false);
-    const [estSelection, setEstSelection] = useState(estSelectionInitial); 
+    const [estSelection, setEstSelection] = useState(estSelectionInitial);
     const conteneurRef = useRef(null);
     const texteDebounced = useDebounce(texte);
 
     const rechercheActive = texteDebounced.trim().length >= longueurMin;
 
     const { data: resultats = [], isFetching } = useQuery({
-        queryKey: ['autocompleteUtilisateurs', texteDebounced],
-        queryFn: () =>
-            searchUsers({ query: texteDebounced.trim(), limit: 10 }).then(normaliserResultats),
+        queryKey: ["autocompleteUtilisateurs", texteDebounced],
+        queryFn: () => searchUsers({ query: texteDebounced.trim(), limit: 10 }).then(normaliserResultats),
         enabled: rechercheActive,
     });
 
@@ -57,8 +62,8 @@ function Autocomplete({ onSelect, filter=() => true, placeholder, valeurInitiale
                 setOuvert(false);
             }
         }
-        document.addEventListener('mousedown', gererClicExterieur);
-        return () => document.removeEventListener('mousedown', gererClicExterieur);
+        document.addEventListener("mousedown", gererClicExterieur);
+        return () => document.removeEventListener("mousedown", gererClicExterieur);
     }, []);
 
     const choisir = (item) => {
@@ -82,7 +87,7 @@ function Autocomplete({ onSelect, filter=() => true, placeholder, valeurInitiale
                 }}
                 onFocus={() => {
                     if (estSelection) {
-                        setTexte('');
+                        setTexte("");
                         setEstSelection(false);
                     }
                     setOuvert(true);
@@ -95,14 +100,15 @@ function Autocomplete({ onSelect, filter=() => true, placeholder, valeurInitiale
                             <Spinner animation="border" size="sm" /> Recherche...
                         </ListGroup.Item>
                     )}
-                    {!isFetching && resultats.length === 0 && (
-                        <ListGroup.Item disabled>Aucun résultat</ListGroup.Item>
-                    )}
-                    {!isFetching && resultats.filter(item => filter(item)).map((item) => (
-                        <ListGroup.Item key={item.id} action onClick={() => choisir(item)}>
-                            {libelleUtilisateur(item)}
-                        </ListGroup.Item>
-                    ))}
+                    {!isFetching && resultats.length === 0 && <ListGroup.Item disabled>Aucun résultat</ListGroup.Item>}
+                    {!isFetching &&
+                        resultats
+                            .filter((item) => filter(item))
+                            .map((item) => (
+                                <ListGroup.Item key={item.id} action onClick={() => choisir(item)}>
+                                    {libelleUtilisateur(item)}
+                                </ListGroup.Item>
+                            ))}
                 </ListGroup>
             )}
         </div>

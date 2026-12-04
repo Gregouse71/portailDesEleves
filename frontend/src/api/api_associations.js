@@ -184,7 +184,10 @@ export const uploadLogoBanniereAsso = async (associationId, type, file, mandatId
     const formData = new FormData();
     formData.append("file", file);
     const params = mandatId ? [type, mandatId] : [type];
-    const data = await createApiPostFormData(`${ASSOCIATIONS_BASE_URL}/${associationId}/upload_logo_banniere`)(formData, ...params);
+    const data = await createApiPostFormData(`${ASSOCIATIONS_BASE_URL}/${associationId}/upload_logo_banniere`)(
+        formData,
+        ...params,
+    );
     return data
         ? { success: true, message: data.message, fileName: data.file_name }
         : { success: false, message: "Erreur lors du téléversement du fichier" };
@@ -198,7 +201,9 @@ export const uploadLogoBanniereAsso = async (associationId, type, file, mandatId
  * @param {number} new_id - ID du média (ou 0 pour retirer)
  */
 export const changerPhotoAsso = (asso_id, photo_type, mandat_id, new_id) =>
-    createApiPost(`${ASSOCIATIONS_BASE_URL}/${asso_id}/modifier_logo_banniere/${photo_type}/${mandat_id}/${new_id}`)({});
+    createApiPost(`${ASSOCIATIONS_BASE_URL}/${asso_id}/modifier_logo_banniere/${photo_type}/${mandat_id}/${new_id}`)(
+        {},
+    );
 
 /**
  * Vérifie les droits et l'appartenance de l'utilisateur connecté vis-à-vis d'une association.
@@ -212,8 +217,7 @@ export const estUtilisateurDansAsso = (asso_id) =>
  * Charge les informations détaillées d'une association.
  * @param {number} asso_id - ID de l'association
  */
-export const chargerAsso = (asso_id) =>
-    createApiGet(`${ASSOCIATIONS_BASE_URL}`)({}, asso_id);
+export const chargerAsso = (asso_id) => createApiGet(`${ASSOCIATIONS_BASE_URL}`)({}, asso_id);
 
 /**
  * Modifie les modules d'une asso
@@ -223,10 +227,8 @@ export const chargerAsso = (asso_id) =>
 export const editerModulesAsso = (asso_id, modules) =>
     createApiPatch(`${ASSOCIATIONS_BASE_URL}/${asso_id}/editer_modules`)({ modules });
 
-
 /**
  * Charge la liste de toutes les associations visibles par l'utilisateur connecté.
  * @returns {Promise<Array<{ id: number, ordre_importance: number, nom: string }>>}
  */
-export const chargerListeAssos = () =>
-    createApiGet(`${ASSOCIATIONS_BASE_URL}/assos`)();
+export const chargerListeAssos = () => createApiGet(`${ASSOCIATIONS_BASE_URL}/assos`)();

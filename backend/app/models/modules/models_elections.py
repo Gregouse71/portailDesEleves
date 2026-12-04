@@ -6,12 +6,13 @@ from app.models.models_utilisateurs import Utilisateur
 from app.models.models_media import ElementMedia
 
 import locale
-locale.setlocale (locale.LC_ALL, 'fr_FR.UTF-8')
+
+locale.setlocale(locale.LC_ALL, "fr_FR.UTF-8")
 # Cette table sert à stocker les relations entre Association et Utilisateur
 
 
 class Election(db.Model):
-    __tablename__ = 'elections_election'
+    __tablename__ = "elections_election"
     # ID de l'association
     id = db.Column(db.Integer, primary_key=True)
 
@@ -31,16 +32,14 @@ class Election(db.Model):
     date_fermeture = db.Column(db.DateTime)
 
     # Association
-    association_id = db.Column(db.Integer, db.ForeignKey('associations_association.id'))
-    association = db.relationship('Association', backref=db.backref('elections', lazy='dynamic'))
-    
-    # Votes
-    votes = db.relationship('ElectionVote', backref='election', cascade="all, delete-orphan")
-    votes_chiffres = db.relationship('ElectionVoteChiffre', backref='election', cascade="all, delete-orphan")
+    association_id = db.Column(db.Integer, db.ForeignKey("associations_association.id"))
+    association = db.relationship("Association", backref=db.backref("elections", lazy="dynamic"))
 
-    def __init__(
-        self, association, nom: str, options: list[str], chiffree=False
-    ):
+    # Votes
+    votes = db.relationship("ElectionVote", backref="election", cascade="all, delete-orphan")
+    votes_chiffres = db.relationship("ElectionVoteChiffre", backref="election", cascade="all, delete-orphan")
+
+    def __init__(self, association, nom: str, options: list[str], chiffree=False):
         """
         Crée une nouvelle élection
         """
@@ -58,7 +57,6 @@ class Election(db.Model):
         """
         return f"<Election {self.id}>"
 
-    
     def to_dict(self):
         images = [None for _ in range(len(self.options))]
         for i, elt in enumerate(self.options):
@@ -74,31 +72,31 @@ class Election(db.Model):
             "description": self.description,
             "visible": self.visible,
             "options": self.options,
-            "promos" : self.promos,
-            "chiffree" : self.chiffree,
+            "promos": self.promos,
+            "chiffree": self.chiffree,
             "images": images,
             "date_ouverture": self.date_ouverture.isoformat() if self.date_ouverture is not None else None,
             "date_fermeture": self.date_fermeture.isoformat() if self.date_fermeture is not None else None,
-            "ouvert" : (self.date_ouverture <= datetime.now() <= self.date_fermeture) if self.date_ouverture is not None and self.date_fermeture is not None else None
+            "ouvert": (self.date_ouverture <= datetime.now() <= self.date_fermeture)
+            if self.date_ouverture is not None and self.date_fermeture is not None
+            else None,
         }
 
 
 class ElectionVote(db.Model):
-    __tablename__ = 'elections_vote'
+    __tablename__ = "elections_vote"
 
     choix = db.Column(db.Integer, nullable=True)
     date = db.Column(db.DateTime, nullable=False)
 
     # Association
-    election_id = db.Column(db.Integer, db.ForeignKey('elections_election.id'), primary_key=True)
+    election_id = db.Column(db.Integer, db.ForeignKey("elections_election.id"), primary_key=True)
 
     # Utilisateur
-    utilisateur_id = db.Column(db.Integer, db.ForeignKey('utilisateurs_utilisateur.id'), primary_key=True)
-    utilisateur = db.relationship('Utilisateur', backref='votes_elections')
+    utilisateur_id = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"), primary_key=True)
+    utilisateur = db.relationship("Utilisateur", backref="votes_elections")
 
-    def __init__(
-        self, choix: int | None, election: Election, utilisateur: Utilisateur
-    ):
+    def __init__(self, choix: int | None, election: Election, utilisateur: Utilisateur):
         self.choix = choix
         self.date = datetime.now()
         self.election = election
@@ -110,13 +108,12 @@ class ElectionVote(db.Model):
         """
         return f"<Vote {self.id}>"
 
-
     def to_dict(self):
         return {}
 
 
 class ElectionVoteChiffre(db.Model):
-    __tablename__ = 'elections_vote_chiffre'
+    __tablename__ = "elections_vote_chiffre"
     id = db.Column(db.Integer, primary_key=True)
 
     date = db.Column(db.Date, nullable=False)
@@ -127,11 +124,9 @@ class ElectionVoteChiffre(db.Model):
     etage = db.Column(db.Integer, nullable=True)
     cycle = db.Column(db.String(10), nullable=True)
 
-    election_id = db.Column(db.Integer, db.ForeignKey('elections_election.id'))
+    election_id = db.Column(db.Integer, db.ForeignKey("elections_election.id"))
 
-    def __init__(
-        self, choix: int, election: Election, ciphertext: str, utilisateur: Utilisateur
-    ):
+    def __init__(self, choix: int, election: Election, ciphertext: str, utilisateur: Utilisateur):
         self.choix = choix
         self.date = datetime.now().date()
         self.election = election
@@ -154,8 +149,5 @@ class ElectionVoteChiffre(db.Model):
         """
         return f"<Vote {self.id}>"
 
-
     def to_dict(self):
-        return {
-            
-        }
+        return {}

@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from "react";
-import { ajouterAsso } from '../../api/api_associations';  // Importation de la fonction ajouterAsso
+import { ajouterAsso } from "../../api/api_associations"; // Importation de la fonction ajouterAsso
 import { useNavigate } from "react-router-dom";
 import { Container, Form, Button, Alert, Spinner } from "react-bootstrap";
 import { useQueryClient } from "@tanstack/react-query";
@@ -35,7 +35,7 @@ function AjouterAssociation() {
 
         // Appel à la fonction pour ajouter l'association
         const response = await ajouterAsso(nom, description, typeAssociation, ordreImportance, estSensible);
-        queryClient.invalidateQueries(['listeAssos']);
+        queryClient.invalidateQueries(["listeAssos"]);
 
         if (response.success) {
             setMessage("Association ajoutée avec succès.");
@@ -50,8 +50,16 @@ function AjouterAssociation() {
         <Container className="mt-4">
             <h1>Ajout d&apos;une association</h1>
 
-            {message && <Alert variant="success" onClose={() => setMessage('')} dismissible>{message}</Alert>}
-            {erreur && <Alert variant="danger" onClose={() => setErreur('')} dismissible>{erreur}</Alert>}
+            {message && (
+                <Alert variant="success" onClose={() => setMessage("")} dismissible>
+                    {message}
+                </Alert>
+            )}
+            {erreur && (
+                <Alert variant="danger" onClose={() => setErreur("")} dismissible>
+                    {erreur}
+                </Alert>
+            )}
 
             <Form onSubmit={handleSubmit}>
                 <Form.Group className="mb-3" controlId="formNomAsso">
@@ -67,18 +75,20 @@ function AjouterAssociation() {
 
                 <Form.Group className="mb-3" controlId="formDescriptionAsso">
                     <Form.Label>Description</Form.Label>
-                    <Suspense fallback={<div className="d-flex justify-content-center p-3"><Spinner animation="border" size="sm" /></div>}>
-                        <RichEditor value={description}
-                            onChange={(value) => setDescription(value)} />
+                    <Suspense
+                        fallback={
+                            <div className="d-flex justify-content-center p-3">
+                                <Spinner animation="border" size="sm" />
+                            </div>
+                        }
+                    >
+                        <RichEditor value={description} onChange={(value) => setDescription(value)} />
                     </Suspense>
                 </Form.Group>
 
                 <Form.Group className="mb-3" controlId="formTypeAsso">
                     <Form.Label>Type d&apos;association</Form.Label>
-                    <Form.Select
-                        value={typeAssociation}
-                        onChange={(e) => setTypeAssociation(e.target.value)}
-                    >
+                    <Form.Select value={typeAssociation} onChange={(e) => setTypeAssociation(e.target.value)}>
                         <option value="">Sélectionner</option>
                         <option value="Club BDE">Club BDE</option>
                         <option value="Asso Loi 1901">Asso Loi 1901</option>

@@ -7,10 +7,18 @@ from app import db
 from app.models.models_evenements import Evenement
 from app.models.models_associations import Association
 from app.utils.decorators import est_membre_de_asso
-from app.services.services_evenements import verifier_format, est_date_AAAAMMJJ, get_evenements_par_date, supprimer_evenement, change_event_visibility, get_events
+from app.services.services_evenements import (
+    verifier_format,
+    est_date_AAAAMMJJ,
+    get_evenements_par_date,
+    supprimer_evenement,
+    change_event_visibility,
+    get_events,
+)
 
 # Creer le blueprint pour les evenements
-controllers_evenements = Blueprint('controllers_evenements', __name__)
+controllers_evenements = Blueprint("controllers_evenements", __name__)
+
 
 @controllers_evenements.get("/asso/<int:id>")
 @login_required
@@ -22,14 +30,19 @@ def get_events_par_asso(id: int):
     if not asso or (asso.a_cacher_aux_nouveaux and not (current_user.est_baptise or current_user.est_superutilisateur)):
         return jsonify({"error": "Association non trouvée"}), 404
 
-    page = request.args.get('page', type=int)
-    per = request.args.get('per', type=int)
+    page = request.args.get("page", type=int)
+    per = request.args.get("per", type=int)
 
     try:
-        events = get_events (id, page, per)
-        return jsonify([{"id": e.id, "evenement_periodique": e.evenement_periodique, "date_de_debut": e.date_de_debut} for e in events])
+        events = get_events(id, page, per)
+        return jsonify(
+            [
+                {"id": e.id, "evenement_periodique": e.evenement_periodique, "date_de_debut": e.date_de_debut}
+                for e in events
+            ]
+        )
     except ValueError as e:
-        return jsonify({"error": str(e)}), 400 
+        return jsonify({"error": str(e)}), 400
 
 
 @controllers_evenements.get("/event/<int:id>")
@@ -48,7 +61,6 @@ def get_election_by_id(id: int):
         return jsonify({"message": ""}), 400
 
     return jsonify(event.to_dict())
-    
 
 
 @controllers_evenements.post("event/<int:association_id>")
@@ -56,7 +68,7 @@ def get_election_by_id(id: int):
 @est_membre_de_asso
 def post_event(association_id: int):
     """
-    Ajoute un nouvel evenement dans la BDD. 
+    Ajoute un nouvel evenement dans la BDD.
     La logique de si l'evenement est periodique ou non est laisse a init du model Evenement
     Les tags doivent etre tous presents dans la data, meme si None
     """
@@ -65,22 +77,26 @@ def post_event(association_id: int):
         check = verifier_format(data)
         if check["valide"]:
             if data["evenement_periodique"]:
-                evenement = Evenement(id_association=association_id,
-                                      nom=data["nom"],
-                                      description=data["description"],
-                                      lieu=data["lieu"],
-                                      evenement_periodique=data["evenement_periodique"],
-                                      jours_de_la_semaine=data["jours_de_la_semaine"],
-                                      heure_de_debut=time.fromisoformat(data["heure_de_debut"]),
-                                      heure_de_fin=time.fromisoformat(data["heure_de_fin"]))
+                evenement = Evenement(
+                    id_association=association_id,
+                    nom=data["nom"],
+                    description=data["description"],
+                    lieu=data["lieu"],
+                    evenement_periodique=data["evenement_periodique"],
+                    jours_de_la_semaine=data["jours_de_la_semaine"],
+                    heure_de_debut=time.fromisoformat(data["heure_de_debut"]),
+                    heure_de_fin=time.fromisoformat(data["heure_de_fin"]),
+                )
             else:
-                evenement = Evenement(id_association=association_id,
-                                      nom=data["nom"],
-                                      description=data["description"],
-                                      lieu=data["lieu"],
-                                      evenement_periodique=data["evenement_periodique"],
-                                      date_de_debut=datetime.fromisoformat(data["date_de_debut"]),
-                                      date_de_fin=datetime.fromisoformat(data["date_de_fin"]))
+                evenement = Evenement(
+                    id_association=association_id,
+                    nom=data["nom"],
+                    description=data["description"],
+                    lieu=data["lieu"],
+                    evenement_periodique=data["evenement_periodique"],
+                    date_de_debut=datetime.fromisoformat(data["date_de_debut"]),
+                    date_de_fin=datetime.fromisoformat(data["date_de_fin"]),
+                )
             db.session.add(evenement)
             db.session.commit()
             return jsonify({"message": "Événement créé avec succès", "id_evenement": evenement.id}), 201
@@ -132,7 +148,9 @@ def route_toggle_visibility(association_id, evenement_id):
     if not evenement:
         return jsonify({"message": "Événement non trouvé"}), 404
     change_event_visibility(evenement)
-    return jsonify({"message": "Visibilité de l'événement modifiée", "evenement_masque": evenement.evenement_masque}), 200
+    return jsonify(
+        {"message": "Visibilité de l'événement modifiée", "evenement_masque": evenement.evenement_masque}
+    ), 200
 
 
 @controllers_evenements.delete("event/<int:association_id>/<int:evenement_id>")
@@ -156,7 +174,9 @@ def route_annuler_evenement(association_id, evenement_id):
     if not evenement:
         return jsonify({"message": "Événement non trouvé"}), 404
     if not evenement.evenement_periodique:
-        return jsonify({"message": "Seuls les événements périodiques peuvent être annulés sur une date spécifique"}), 400
+        return jsonify(
+            {"message": "Seuls les événements périodiques peuvent être annulés sur une date spécifique"}
+        ), 400
     if not est_date_AAAAMMJJ(date):
         return jsonify({"message": "La date doit être au format AAAAMMJJ"}), 400
     evenement.dates_annulation.append(date)
@@ -186,4 +206,3 @@ def route_obtenir_evenements(date: str):
         return jsonify([e.to_dict() for e in evenements]), 200
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
-

@@ -36,9 +36,9 @@ cors = CORS(
 
 # Permet de gérer les websocket, pour le chat, les échecs...
 socketio = SocketIO(
-    async_mode='gevent' if os.name != 'nt' else None,
+    async_mode="gevent" if os.name != "nt" else None,
     cors_allowed_origins=Config.CORS_ORIGINS,
-    message_queue=Config.REDIS_URL
+    message_queue=Config.REDIS_URL,
 )
 
 # Documentation dynamique de l'api
@@ -66,7 +66,7 @@ security:
   - ApiKeyAuth: []
 """),
     decorators=[login_required],
-    merge=True
+    merge=True,
 )
 
 # Utilitaires pour OAuth

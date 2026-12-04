@@ -55,7 +55,12 @@ function LivreFormModal({ show, onClose, title, submitLabel, initialValues, onSu
                 <Modal.Title>{title}</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <Form onSubmit={(e) => { e.preventDefault(); onSubmit(form); }}>
+                <Form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        onSubmit(form);
+                    }}
+                >
                     <Form.Group className="mb-2">
                         <Form.Label>Série *</Form.Label>
                         <Form.Control
@@ -66,20 +71,16 @@ function LivreFormModal({ show, onClose, title, submitLabel, initialValues, onSu
                     </Form.Group>
                     <Form.Group className="mb-2">
                         <Form.Label>Tome</Form.Label>
-                        <Form.Control
-                            value={form.tome}
-                            onChange={(e) => setForm({ ...form, tome: e.target.value })}
-                        />
+                        <Form.Control value={form.tome} onChange={(e) => setForm({ ...form, tome: e.target.value })} />
                     </Form.Group>
                     <Form.Group className="mb-3">
                         <Form.Label>Genre</Form.Label>
-                        <Form.Select
-                            value={form.genre}
-                            onChange={(e) => setForm({ ...form, genre: e.target.value })}
-                        >
+                        <Form.Select value={form.genre} onChange={(e) => setForm({ ...form, genre: e.target.value })}>
                             <option value="">-</option>
                             {GENRES.map((g) => (
-                                <option key={g} value={g}>{g}</option>
+                                <option key={g} value={g}>
+                                    {g}
+                                </option>
                             ))}
                         </Form.Select>
                     </Form.Group>
@@ -106,10 +107,7 @@ function LivreFormModal({ show, onClose, title, submitLabel, initialValues, onSu
                     </Form.Group>
                     <Form.Group className="mb-3">
                         <Form.Label>État</Form.Label>
-                        <Form.Select
-                            value={form.etat}
-                            onChange={(e) => setForm({ ...form, etat: e.target.value })}
-                        >
+                        <Form.Select value={form.etat} onChange={(e) => setForm({ ...form, etat: e.target.value })}>
                             <option value="">-</option>
                             <option value="Neuf">Neuf</option>
                             <option value="Bon état">Bon état</option>
@@ -117,9 +115,7 @@ function LivreFormModal({ show, onClose, title, submitLabel, initialValues, onSu
                             <option value="Abîmé">Abîmé</option>
                         </Form.Select>
                     </Form.Group>
-                    {isError && (
-                        <p className="text-danger">Une erreur est survenue.</p>
-                    )}
+                    {isError && <p className="text-danger">Une erreur est survenue.</p>}
                     <Button type="submit" variant="success" disabled={isPending}>
                         {submitLabel}
                     </Button>
@@ -134,7 +130,10 @@ const LIVRE_VIDE = { serie: "", auteur: "", edition: "", tome: "", reference: ""
 function AjouterLivreModal({ asso_id, show, onClose, onAdded }) {
     const mutation = useMutation({
         mutationFn: (data) => ajouterLivre(asso_id, data),
-        onSuccess: () => { onAdded(); onClose(); }
+        onSuccess: () => {
+            onAdded();
+            onClose();
+        },
     });
 
     return (
@@ -154,7 +153,10 @@ function AjouterLivreModal({ asso_id, show, onClose, onAdded }) {
 function ModifierLivreModal({ asso_id, livre, onClose, onModifie }) {
     const mutation = useMutation({
         mutationFn: (data) => modifierLivre(asso_id, data, livre.id),
-        onSuccess: () => { onModifie(); onClose(); }
+        onSuccess: () => {
+            onModifie();
+            onClose();
+        },
     });
 
     if (!livre) return null;
@@ -198,52 +200,48 @@ function OngletEmpruntRetour({ asso_id }) {
 
     const { data: livres = [], isFetching: loadingLivres } = useQuery({
         queryKey: ["rechercheLivresDispo", asso_id, bookQuery],
-        queryFn: () => getListeLivres(asso_id, { query: bookQuery, disponible: true, per_page: 15 }).then(r => r.livres),
+        queryFn: () =>
+            getListeLivres(asso_id, { query: bookQuery, disponible: true, per_page: 15 }).then((r) => r.livres),
         enabled: rechercheActive,
     });
     // On ne propose pas un livre deja selectionne pour emprunt
-    const resultatsFiltres = livres.filter(l => !selectedBooks.some(sb => sb.id === l.id));
+    const resultatsFiltres = livres.filter((l) => !selectedBooks.some((sb) => sb.id === l.id));
 
     const emprunterMutation = useMutation({
         mutationFn: () =>
             Promise.all(
-                selectedBooks.map(l =>
-                    emprunterLivre(asso_id, { livre_id: l.id, utilisateur_id: selectedUser.id })
-                )
+                selectedBooks.map((l) => emprunterLivre(asso_id, { livre_id: l.id, utilisateur_id: selectedUser.id })),
             ),
         onSuccess: () => {
             queryClient.invalidateQueries(["rechercheLivresDispo"]);
             queryClient.invalidateQueries(["empruntsEnCours"]);
             setSelectedBooks([]);
             setBookQuery("");
-        }
+        },
     });
 
     // -- partie "rendre des livres deja empruntes" --
     const { data: empruntsData = { emprunts: [] }, isLoading: loadingEmprunts } = useQuery({
         queryKey: ["empruntsEnCours", asso_id, selectedUser?.id],
-        queryFn: () => listeEmprunts(asso_id, { utilisateur_id: selectedUser.id, en_cours_seulement: true, per_page: 100 }),
+        queryFn: () =>
+            listeEmprunts(asso_id, { utilisateur_id: selectedUser.id, en_cours_seulement: true, per_page: 100 }),
         enabled: !!selectedUser,
     });
     const [empruntsSelectionnes, setEmpruntsSelectionnes] = useState([]);
 
     const toggleEmprunt = (emprunt) => {
-        setEmpruntsSelectionnes(prev =>
-            prev.some(e => e.id === emprunt.id)
-                ? prev.filter(e => e.id !== emprunt.id)
-                : [...prev, emprunt]
+        setEmpruntsSelectionnes((prev) =>
+            prev.some((e) => e.id === emprunt.id) ? prev.filter((e) => e.id !== emprunt.id) : [...prev, emprunt],
         );
     };
 
     const retournerMutation = useMutation({
         mutationFn: () =>
-            Promise.all(
-                empruntsSelectionnes.map(e => retournerLivre(asso_id, { livre_id: e.livre_id }))
-            ),
+            Promise.all(empruntsSelectionnes.map((e) => retournerLivre(asso_id, { livre_id: e.livre_id }))),
         onSuccess: () => {
             queryClient.invalidateQueries(["empruntsEnCours"]);
             setEmpruntsSelectionnes([]);
-        }
+        },
     });
 
     const changerUtilisateur = () => {
@@ -251,17 +249,13 @@ function OngletEmpruntRetour({ asso_id }) {
         setSelectedBooks([]);
         setEmpruntsSelectionnes([]);
         setBookQuery("");
-        setResetKey(k => k + 1);
+        setResetKey((k) => k + 1);
     };
 
     if (!selectedUser) {
         return (
             <div className="biblio-tab-content">
-                <Autocomplete
-                    key={resetKey}
-                    placeholder="Rechercher un utilisateur..."
-                    onSelect={setSelectedUser}
-                />
+                <Autocomplete key={resetKey} placeholder="Rechercher un utilisateur..." onSelect={setSelectedUser} />
             </div>
         );
     }
@@ -269,7 +263,9 @@ function OngletEmpruntRetour({ asso_id }) {
     return (
         <div className="biblio-tab-content">
             <div className="biblio-selection-recap">
-                <span>Utilisateur : <strong>@{selectedUser.nom_utilisateur}</strong></span>
+                <span>
+                    Utilisateur : <strong>@{selectedUser.nom_utilisateur}</strong>
+                </span>
                 <Button variant="link" size="sm" onClick={changerUtilisateur}>
                     Changer d&apos;utilisateur
                 </Button>
@@ -288,19 +284,19 @@ function OngletEmpruntRetour({ asso_id }) {
 
                 {rechercheActive && (
                     <ListGroup className="mb-3">
-                        {loadingLivres && (
-                            <ListGroup.Item disabled>Recherche...</ListGroup.Item>
-                        )}
-                        {!loadingLivres && resultatsFiltres.map(l => (
-                            <ListGroup.Item
-                                key={l.id}
-                                action
-                                onClick={() => setSelectedBooks(prev => [...prev, l])}
-                            >
-                                <strong>{l.serie}</strong>{l.tome && ` - Tome ${l.tome}`}
-                                {l.auteur && <span className="text-muted"> · {l.auteur}</span>}
-                            </ListGroup.Item>
-                        ))}
+                        {loadingLivres && <ListGroup.Item disabled>Recherche...</ListGroup.Item>}
+                        {!loadingLivres &&
+                            resultatsFiltres.map((l) => (
+                                <ListGroup.Item
+                                    key={l.id}
+                                    action
+                                    onClick={() => setSelectedBooks((prev) => [...prev, l])}
+                                >
+                                    <strong>{l.serie}</strong>
+                                    {l.tome && ` - Tome ${l.tome}`}
+                                    {l.auteur && <span className="text-muted"> · {l.auteur}</span>}
+                                </ListGroup.Item>
+                            ))}
                         {!loadingLivres && resultatsFiltres.length === 0 && (
                             <ListGroup.Item disabled>Aucun livre disponible trouvé.</ListGroup.Item>
                         )}
@@ -310,16 +306,20 @@ function OngletEmpruntRetour({ asso_id }) {
                 {selectedBooks.length > 0 && (
                     <div className="biblio-selection-livres mb-3">
                         <ListGroup>
-                            {selectedBooks.map(l => (
-                                <ListGroup.Item key={l.id} className="d-flex justify-content-between align-items-center">
+                            {selectedBooks.map((l) => (
+                                <ListGroup.Item
+                                    key={l.id}
+                                    className="d-flex justify-content-between align-items-center"
+                                >
                                     <span>
-                                        <strong>{l.serie}</strong>{l.tome && ` - Tome ${l.tome}`}
+                                        <strong>{l.serie}</strong>
+                                        {l.tome && ` - Tome ${l.tome}`}
                                         {l.auteur && <span className="text-muted"> · {l.auteur}</span>}
                                     </span>
                                     <Button
                                         variant="outline-danger"
                                         size="sm"
-                                        onClick={() => setSelectedBooks(prev => prev.filter(x => x.id !== l.id))}
+                                        onClick={() => setSelectedBooks((prev) => prev.filter((x) => x.id !== l.id))}
                                     >
                                         <Trash />
                                     </Button>
@@ -351,20 +351,19 @@ function OngletEmpruntRetour({ asso_id }) {
                 <div className="fw-bold mb-2">Rendre des livres</div>
 
                 <ListGroup>
-                    {loadingEmprunts && (
-                        <ListGroup.Item disabled>Chargement...</ListGroup.Item>
-                    )}
-                    {!loadingEmprunts && empruntsData.emprunts.map(e => (
-                        <ListGroup.Item key={e.id}>
-                            <Form.Check
-                                type="checkbox"
-                                id={`emprunt-${e.id}`}
-                                checked={empruntsSelectionnes.some(sel => sel.id === e.id)}
-                                onChange={() => toggleEmprunt(e)}
-                                label={`${e.livre_nom} - emprunté le ${new Date(e.date_emprunt).toLocaleDateString('fr-FR')}`}
-                            />
-                        </ListGroup.Item>
-                    ))}
+                    {loadingEmprunts && <ListGroup.Item disabled>Chargement...</ListGroup.Item>}
+                    {!loadingEmprunts &&
+                        empruntsData.emprunts.map((e) => (
+                            <ListGroup.Item key={e.id}>
+                                <Form.Check
+                                    type="checkbox"
+                                    id={`emprunt-${e.id}`}
+                                    checked={empruntsSelectionnes.some((sel) => sel.id === e.id)}
+                                    onChange={() => toggleEmprunt(e)}
+                                    label={`${e.livre_nom} - emprunté le ${new Date(e.date_emprunt).toLocaleDateString("fr-FR")}`}
+                                />
+                            </ListGroup.Item>
+                        ))}
                     {!loadingEmprunts && empruntsData.emprunts.length === 0 && (
                         <div className="default-message">Aucun emprunt en cours pour cet utilisateur.</div>
                     )}
@@ -409,17 +408,18 @@ function OngletGestion({ asso_id, peutGerer }) {
 
     const { data = { livres: [], count: 0 }, isLoading } = useQuery({
         queryKey: ["gestionLivres", asso_id, query, genreFiltre, page],
-        queryFn: () => getListeLivres(asso_id, {
-            query,
-            genre: genreFiltre,
-            page,
-            per_page: PER_PAGE,
-            // Pour le gestionnaire, on trie sur "disponible" ascendant : les livres
-            // empruntés (disponible=False, donc valeur la plus basse) remontent en
-            // premier, avec un tri secondaire par série cote serveur.
-            order_by: peutGerer ? "disponible" : "serie",
-            order_asc: true,
-        }),
+        queryFn: () =>
+            getListeLivres(asso_id, {
+                query,
+                genre: genreFiltre,
+                page,
+                per_page: PER_PAGE,
+                // Pour le gestionnaire, on trie sur "disponible" ascendant : les livres
+                // empruntés (disponible=False, donc valeur la plus basse) remontent en
+                // premier, avec un tri secondaire par série cote serveur.
+                order_by: peutGerer ? "disponible" : "serie",
+                order_asc: true,
+            }),
         placeholderData: (previousData) => previousData,
     });
     const totalPages = Math.ceil(data.count / PER_PAGE);
@@ -456,7 +456,7 @@ function OngletGestion({ asso_id, peutGerer }) {
         },
         onError: (error) => {
             window.alert(`Erreur lors de l'import : ${error.message}`);
-        }
+        },
     });
 
     const handleFichierChange = (e) => {
@@ -475,17 +475,25 @@ function OngletGestion({ asso_id, peutGerer }) {
                     <Form.Control
                         placeholder="Rechercher une série, un auteur..."
                         value={query}
-                        onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+                        onChange={(e) => {
+                            setQuery(e.target.value);
+                            setPage(1);
+                        }}
                     />
                     <Form.Select
                         size="sm"
                         value={genreFiltre}
-                        onChange={(e) => { setGenreFiltre(e.target.value); setPage(1); }}
+                        onChange={(e) => {
+                            setGenreFiltre(e.target.value);
+                            setPage(1);
+                        }}
                         style={{ maxWidth: "220px" }}
                     >
                         <option value="">Tous les genres</option>
                         {GENRES.map((g) => (
-                            <option key={g} value={g}>{g}</option>
+                            <option key={g} value={g}>
+                                {g}
+                            </option>
                         ))}
                     </Form.Select>
                 </div>
@@ -522,7 +530,10 @@ function OngletGestion({ asso_id, peutGerer }) {
                 <div className={`small mb-3 ${importResult.ignores > 0 ? "text-warning" : "text-success"}`}>
                     Import terminé : {importResult.crees} livre(s) créé(s)
                     {importResult.ignores > 0 && (
-                        <>, {importResult.ignores} ligne(s) ignorée(s) : {importResult.lignes_ignorees.map(l => `#${l.ligne}`).join(", ")}</>
+                        <>
+                            , {importResult.ignores} ligne(s) ignorée(s) :{" "}
+                            {importResult.lignes_ignorees.map((l) => `#${l.ligne}`).join(", ")}
+                        </>
                     )}
                     .
                 </div>
@@ -542,12 +553,18 @@ function OngletGestion({ asso_id, peutGerer }) {
                 </thead>
                 <tbody>
                     {isLoading && (
-                        <tr><td colSpan={peutGerer ? 7 : 6}>Chargement...</td></tr>
+                        <tr>
+                            <td colSpan={peutGerer ? 7 : 6}>Chargement...</td>
+                        </tr>
                     )}
                     {!isLoading && livresAffiches.length === 0 && (
-                        <tr><td colSpan={peutGerer ? 7 : 6} className="text-center text-muted py-3">Aucun livre trouvé.</td></tr>
+                        <tr>
+                            <td colSpan={peutGerer ? 7 : 6} className="text-center text-muted py-3">
+                                Aucun livre trouvé.
+                            </td>
+                        </tr>
                     )}
-                    {livresAffiches.map(livre => (
+                    {livresAffiches.map((livre) => (
                         <tr key={livre.id}>
                             <td>{livre.serie}</td>
                             <td>{livre.tome}</td>
@@ -565,14 +582,23 @@ function OngletGestion({ asso_id, peutGerer }) {
                             </td>
                             {peutGerer && (
                                 <td className="text-center text-nowrap biblio-actions">
-                                    <Button variant="outline-primary" size="sm" className="me-2" onClick={() => setLivreAModifier(livre)}>
+                                    <Button
+                                        variant="outline-primary"
+                                        size="sm"
+                                        className="me-2"
+                                        onClick={() => setLivreAModifier(livre)}
+                                    >
                                         <PencilSquare />
                                     </Button>
                                     <Button
                                         variant="outline-danger"
                                         size="sm"
                                         disabled={!livre.disponible}
-                                        title={!livre.disponible ? "Impossible de supprimer un livre emprunté" : "Supprimer"}
+                                        title={
+                                            !livre.disponible
+                                                ? "Impossible de supprimer un livre emprunté"
+                                                : "Supprimer"
+                                        }
                                         onClick={() => handleSupprimer(livre)}
                                     >
                                         <Trash />
@@ -588,8 +614,18 @@ function OngletGestion({ asso_id, peutGerer }) {
 
             {peutGerer && (
                 <>
-                    <AjouterLivreModal asso_id={asso_id} show={showAjout} onClose={() => setShowAjout(false)} onAdded={invalidate} />
-                    <ModifierLivreModal asso_id={asso_id} livre={livreAModifier} onClose={() => setLivreAModifier(null)} onModifie={invalidate} />
+                    <AjouterLivreModal
+                        asso_id={asso_id}
+                        show={showAjout}
+                        onClose={() => setShowAjout(false)}
+                        onAdded={invalidate}
+                    />
+                    <ModifierLivreModal
+                        asso_id={asso_id}
+                        livre={livreAModifier}
+                        onClose={() => setLivreAModifier(null)}
+                        onModifie={invalidate}
+                    />
                 </>
             )}
         </div>
@@ -599,27 +635,28 @@ function OngletGestion({ asso_id, peutGerer }) {
 export default function Bibliotheque({ asso_id, membreData }) {
     const peutGerer = !!membreData?.autorise;
 
-    return <OngletTemplate
-        titre="Les livres au prêt"
-    >{!peutGerer ?
-        <div className="biblio-container">
-            <div className="biblio-content">
-                <OngletGestion asso_id={asso_id} peutGerer={false} />
-            </div>
-        </div>
-        :
-        <div className="biblio-container">
-            <div className="biblio-content">
-                <Tabs defaultActiveKey="emprunt" className="biblio-tabs mt-3 mb-3">
-                    <Tab eventKey="emprunt" title="Emprunt">
-                        <OngletEmpruntRetour asso_id={asso_id} />
-                    </Tab>
-                    <Tab eventKey="gestion" title="Gestion">
-                        <OngletGestion asso_id={asso_id} peutGerer={true} />
-                    </Tab>
-                </Tabs>
-            </div>
-        </div>}
-    </OngletTemplate >;
-
+    return (
+        <OngletTemplate titre="Les livres au prêt">
+            {!peutGerer ? (
+                <div className="biblio-container">
+                    <div className="biblio-content">
+                        <OngletGestion asso_id={asso_id} peutGerer={false} />
+                    </div>
+                </div>
+            ) : (
+                <div className="biblio-container">
+                    <div className="biblio-content">
+                        <Tabs defaultActiveKey="emprunt" className="biblio-tabs mt-3 mb-3">
+                            <Tab eventKey="emprunt" title="Emprunt">
+                                <OngletEmpruntRetour asso_id={asso_id} />
+                            </Tab>
+                            <Tab eventKey="gestion" title="Gestion">
+                                <OngletGestion asso_id={asso_id} peutGerer={true} />
+                            </Tab>
+                        </Tabs>
+                    </div>
+                </div>
+            )}
+        </OngletTemplate>
+    );
 }

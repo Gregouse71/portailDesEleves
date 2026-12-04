@@ -8,9 +8,16 @@ import csv
 from app import db
 from app.models.modules.models_elections import Election, ElectionVote, ElectionVoteChiffre
 from app.utils.decorators import superutilisateur_required
-from app.services.modules.services_elections import creer_election, ajouter_photo, supprimer_election, patch_election, voter
+from app.services.modules.services_elections import (
+    creer_election,
+    ajouter_photo,
+    supprimer_election,
+    patch_election,
+    voter,
+)
 
-controllers_elections = Blueprint('controllers_elections', __name__)
+controllers_elections = Blueprint("controllers_elections", __name__)
+
 
 @controllers_elections.post("/election/image/<int:id>/<int:choix>")
 @login_required
@@ -20,10 +27,10 @@ def upload_election_choice_image(id, choix):
     if not election:
         return jsonify({"success": False, "message": "Election introuvable"}), 404
 
-    if 'file' not in request.files:
+    if "file" not in request.files:
         return jsonify({"message": "No file part"}), 400
-    file = request.files['file']
-    if file.filename == '':
+    file = request.files["file"]
+    if file.filename == "":
         return jsonify({"message": "No selected file"}), 400
 
     if file:
@@ -85,7 +92,7 @@ def delete_election(id: int):
     if not election:
         return jsonify({"message": "L'election n'existe pas"}), 400
     supprimer_election(election)
-    return jsonify({"message": ""}), 200 
+    return jsonify({"message": ""}), 200
 
 
 @controllers_elections.put("/election/<int:id>")
@@ -124,12 +131,22 @@ def resultats_election(id: int):
 
     # Create an in-memory zip file
     memory_file = io.BytesIO()
-    with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(memory_file, "w", zipfile.ZIP_DEFLATED) as zf:
         # --- 1. Votes CSV ---
         votes_proxy = io.StringIO()
-        votes = db.session.query(ElectionVote).options(joinedload(ElectionVote.utilisateur)).filter_by(election_id=id).all()
+        votes = (
+            db.session.query(ElectionVote).options(joinedload(ElectionVote.utilisateur)).filter_by(election_id=id).all()
+        )
         if votes:
-            fieldnames = ["choix", "utilisateur_id", "election_id", "utilisateur.nom_utilisateur", "utilisateur.chambre", "utilisateur.promotion", "utilisateur.cycle"]
+            fieldnames = [
+                "choix",
+                "utilisateur_id",
+                "election_id",
+                "utilisateur.nom_utilisateur",
+                "utilisateur.chambre",
+                "utilisateur.promotion",
+                "utilisateur.cycle",
+            ]
             writer = csv.DictWriter(votes_proxy, fieldnames=fieldnames)
             writer.writeheader()
             for vote in votes:
@@ -137,12 +154,16 @@ def resultats_election(id: int):
                 for col in fieldnames:
                     if "." in col:
                         obj, attr = col.split(".")
-                        row[col] = getattr(getattr(vote, obj), attr) if hasattr(vote, obj) and getattr(vote, obj) is not None else ""
+                        row[col] = (
+                            getattr(getattr(vote, obj), attr)
+                            if hasattr(vote, obj) and getattr(vote, obj) is not None
+                            else ""
+                        )
                     else:
                         row[col] = getattr(vote, col)
                 writer.writerow(row)
-        
-        zf.writestr(f'liste_votants_{election.nom}.csv', votes_proxy.getvalue())
+
+        zf.writestr(f"liste_votants_{election.nom}.csv", votes_proxy.getvalue())
         votes_proxy.close()
 
         # --- 2. Encrypted Votes CSV ---
@@ -154,16 +175,18 @@ def resultats_election(id: int):
                 writer_chiffres = csv.DictWriter(chiffres_proxy, fieldnames=fieldnames_chiffres)
                 writer_chiffres.writeheader()
                 for vote_chiffre in votes_chiffres:
-                    writer_chiffres.writerow({
-                        "date": vote_chiffre.date,
-                        "choix": vote_chiffre.choix,
-                        "ciphertext": vote_chiffre.ciphertext,
-                        "promotion": vote_chiffre.promotion,
-                        "cycle": vote_chiffre.cycle,
-                        "etage": vote_chiffre.etage
-                    })
-            
-            zf.writestr(f'resultats_chiffres_{election.nom}.csv', chiffres_proxy.getvalue())
+                    writer_chiffres.writerow(
+                        {
+                            "date": vote_chiffre.date,
+                            "choix": vote_chiffre.choix,
+                            "ciphertext": vote_chiffre.ciphertext,
+                            "promotion": vote_chiffre.promotion,
+                            "cycle": vote_chiffre.cycle,
+                            "etage": vote_chiffre.etage,
+                        }
+                    )
+
+            zf.writestr(f"resultats_chiffres_{election.nom}.csv", chiffres_proxy.getvalue())
             chiffres_proxy.close()
 
             chiffres_proxy = io.StringIO()
@@ -173,19 +196,13 @@ def resultats_election(id: int):
                 writer_chiffres = csv.DictWriter(chiffres_proxy, fieldnames=fieldnames_chiffres)
                 writer_chiffres.writeheader()
                 for vote_chiffre in votes_chiffres:
-                    writer_chiffres.writerow({
-                        "choix": vote_chiffre.choix,
-                        "ciphertext": vote_chiffre.ciphertext
-                    })
-            
-            zf.writestr(f'resultats_a_diffuser_{election.nom}.csv', chiffres_proxy.getvalue())
+                    writer_chiffres.writerow({"choix": vote_chiffre.choix, "ciphertext": vote_chiffre.ciphertext})
+
+            zf.writestr(f"resultats_a_diffuser_{election.nom}.csv", chiffres_proxy.getvalue())
             chiffres_proxy.close()
 
     memory_file.seek(0)
 
     return send_file(
-        memory_file,
-        mimetype='application/zip',
-        as_attachment=True,
-        download_name=f'resultats_{election.nom}.zip'
+        memory_file, mimetype="application/zip", as_attachment=True, download_name=f"resultats_{election.nom}.zip"
     )

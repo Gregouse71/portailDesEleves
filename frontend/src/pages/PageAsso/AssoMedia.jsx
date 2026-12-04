@@ -4,9 +4,16 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Row, Col, Button, Card, Form, Image } from "react-bootstrap";
 import DropdownEditer from "../../components/elements/DropdownEditer";
 import { UPLOAD_BASE_URL } from "../../api/base";
-import { ajouterContenuAsso, changerPhotoAsso, supprimerPhotoAsso, renommerPhotoAsso, chargerAsso, chargerMandat, ajouterLienVideoAsso } from "../../api/api_associations";
+import {
+    ajouterContenuAsso,
+    changerPhotoAsso,
+    supprimerPhotoAsso,
+    renommerPhotoAsso,
+    chargerAsso,
+    chargerMandat,
+    ajouterLienVideoAsso,
+} from "../../api/api_associations";
 import OngletTemplate from "../../components/templates/OngletTemplate";
-
 
 /**
  * Media d'un seul mandat — similaire à AssoMandat pour les membres.
@@ -18,7 +25,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
     const [editingName, setEditingName] = useState("");
 
     const { data: mandat, isLoading } = useQuery({
-        queryKey: ['mandatAsso', mandat_id],
+        queryKey: ["mandatAsso", mandat_id],
         queryFn: () => chargerMandat({}, mandat_id),
     });
 
@@ -40,12 +47,12 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
         if (file) {
             try {
                 await ajouterContenuAsso(asso_id, mandat_id, file);
-                queryClient.invalidateQueries(['mandatAsso', mandat_id]);
+                queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             } catch (error) {
                 alert(`Erreur : ${error.message}`);
             }
         }
-        event.target.value = '';
+        event.target.value = "";
     };
 
     const handleAjouterVideo = async () => {
@@ -53,7 +60,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
         if (url) {
             try {
                 await ajouterLienVideoAsso({ url: url }, asso_id, mandat_id);
-                queryClient.invalidateQueries(['mandatAsso', mandat_id]);
+                queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             } catch (error) {
                 alert(`Erreur : ${error.message}`);
             }
@@ -63,9 +70,9 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
     const mutationPhoto = useMutation({
         mutationFn: async ({ type, id }) => await changerPhotoAsso(asso_id, type, mandat_id, id),
         onSuccess: () => {
-            queryClient.invalidateQueries(['asso', asso_id]);
-            queryClient.invalidateQueries(['mandatAsso', mandat_id]);
-        }
+            queryClient.invalidateQueries(["asso", asso_id]);
+            queryClient.invalidateQueries(["mandatAsso", mandat_id]);
+        },
     });
 
     const mutationRenommer = useMutation({
@@ -73,18 +80,18 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
             await renommerPhotoAsso({ name }, asso_id, mandat_id, id);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['mandatAsso', mandat_id]);
+            queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             setEditingMediaId(null);
             setEditingName("");
         },
         onError: (error) => {
             alert(`Erreur lors du renommage : ${error.message}`);
-        }
+        },
     });
 
     const startRename = (elt) => {
         setEditingMediaId(elt.id);
-        setEditingName(elt.nom || (elt.file_path ? elt.file_path.split('/').pop().split('.').shift() : ""));
+        setEditingName(elt.nom || (elt.file_path ? elt.file_path.split("/").pop().split(".").shift() : ""));
     };
 
     const handleSaveRename = (id) => {
@@ -106,16 +113,17 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
             }
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['mandatAsso', mandat_id]);
-            queryClient.invalidateQueries(['asso', asso_id]);
-        }
+            queryClient.invalidateQueries(["mandatAsso", mandat_id]);
+            queryClient.invalidateQueries(["asso", asso_id]);
+        },
     });
 
-    if (isLoading || !mandat) return (
-        <Card className="mb-4">
-            <Card.Header></Card.Header>
-        </Card>
-    );
+    if (isLoading || !mandat)
+        return (
+            <Card className="mb-4">
+                <Card.Header></Card.Header>
+            </Card>
+        );
 
     const photos = mandat.media || [];
     const mandatBanniere = mandat.banniere || null;
@@ -127,7 +135,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
             <div
                 className="mandat-header-banner"
                 style={{
-                    backgroundImage: mandatBanniere ? `url(${UPLOAD_BASE_URL}/${mandatBanniere})` : 'none',
+                    backgroundImage: mandatBanniere ? `url(${UPLOAD_BASE_URL}/${mandatBanniere})` : "none",
                 }}
             />
             <Card.Header>
@@ -135,7 +143,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                     <Col xs="auto">
                         <Image
                             className="mandat-header-logo rounded-3"
-                            src={mandatLogo ? `${UPLOAD_BASE_URL}/${mandatLogo}` : '/assets/icons/group.svg'}
+                            src={mandatLogo ? `${UPLOAD_BASE_URL}/${mandatLogo}` : "/assets/icons/group.svg"}
                             alt={mandat.nom}
                             rounded
                         />
@@ -145,11 +153,13 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                     </Col>
                     <Col xs="auto">
                         {canModifyThisMandat && (
-                            <DropdownEditer list={[
-                                { can: true, onClick: toggleGestion, name: isGestion ? "Terminer" : "Modifier" },
-                                { can: true, onClick: ajouterPhoto, name: "Ajouter une photo" },
-                                { can: true, onClick: handleAjouterVideo, name: "Ajouter un lien vidéo" },
-                            ]} />
+                            <DropdownEditer
+                                list={[
+                                    { can: true, onClick: toggleGestion, name: isGestion ? "Terminer" : "Modifier" },
+                                    { can: true, onClick: ajouterPhoto, name: "Ajouter une photo" },
+                                    { can: true, onClick: handleAjouterVideo, name: "Ajouter un lien vidéo" },
+                                ]}
+                            />
                         )}
                     </Col>
                 </Row>
@@ -164,15 +174,16 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
             />
 
             <Card.Body>
-
-
                 {photos.length === 0 ? (
                     <p className="text-muted mb-0">Aucun média pour ce mandat.</p>
                 ) : (
                     <Row xs={2} sm={3} md={4} lg={5} className="g-3">
                         {photos.map((elt, i) => {
-                            const isIframe = elt.file_path && (elt.file_path.startsWith("http://") || elt.file_path.startsWith("https://"));
-                            const fileName = elt.nom || (elt.file_path ? elt.file_path.split('/').pop().split('.').shift() : "");
+                            const isIframe =
+                                elt.file_path &&
+                                (elt.file_path.startsWith("http://") || elt.file_path.startsWith("https://"));
+                            const fileName =
+                                elt.nom || (elt.file_path ? elt.file_path.split("/").pop().split(".").shift() : "");
                             const isLogo = mandat.logo_id === elt.id;
                             const isBanniere = mandat.banniere_id === elt.id;
                             return (
@@ -194,9 +205,11 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                                                         variant="top"
                                                         src={`${UPLOAD_BASE_URL}/${elt.file_path}`}
                                                         alt="Photo"
-                                                        style={{ objectFit: 'scale-down', cursor: 'pointer' }}
+                                                        style={{ objectFit: "scale-down", cursor: "pointer" }}
                                                         className="p-2"
-                                                        onClick={() => window.open(`${UPLOAD_BASE_URL}/${elt.file_path}`, '_blank')}
+                                                        onClick={() =>
+                                                            window.open(`${UPLOAD_BASE_URL}/${elt.file_path}`, "_blank")
+                                                        }
                                                     />
                                                 )}
                                             </div>
@@ -208,7 +221,8 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                                                         className="position-absolute top-0 end-0"
                                                         title="Supprimer"
                                                         onClick={() => {
-                                                            let confirmMsg = "Êtes-vous sûr de vouloir supprimer ce média ?";
+                                                            let confirmMsg =
+                                                                "Êtes-vous sûr de vouloir supprimer ce média ?";
                                                             if (isLogo) {
                                                                 confirmMsg = `Attention, ce média est le logo du mandat « ${mandat.nom} ». Continuer ?`;
                                                             } else if (isBanniere) {
@@ -253,7 +267,12 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                                                             onChange={(e) => setEditingName(e.target.value)}
                                                         />
                                                     </Form.Group>
-                                                    <Button size="sm" variant="success" onClick={() => handleSaveRename(elt.id)} className="mb-2 w-100">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="success"
+                                                        onClick={() => handleSaveRename(elt.id)}
+                                                        className="mb-2 w-100"
+                                                    >
                                                         Valider
                                                     </Button>
                                                     <div className="d-flex gap-1">
@@ -261,10 +280,17 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                                                             size="sm"
                                                             variant={isLogo ? "primary" : "outline-primary"}
                                                             className="w-50"
-                                                            style={{ fontSize: '0.7rem' }}
-                                                            title={isLogo ? "Cliquer pour retirer des logos du mandat" : "Définir comme logo du mandat"}
+                                                            style={{ fontSize: "0.7rem" }}
+                                                            title={
+                                                                isLogo
+                                                                    ? "Cliquer pour retirer des logos du mandat"
+                                                                    : "Définir comme logo du mandat"
+                                                            }
                                                             onClick={() => {
-                                                                mutationPhoto.mutate({ type: "logo", id: isLogo ? 0 : elt.id });
+                                                                mutationPhoto.mutate({
+                                                                    type: "logo",
+                                                                    id: isLogo ? 0 : elt.id,
+                                                                });
                                                                 handleCancelRename();
                                                             }}
                                                         >
@@ -274,10 +300,17 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                                                             size="sm"
                                                             variant={isBanniere ? "primary" : "outline-primary"}
                                                             className="w-50"
-                                                            style={{ fontSize: '0.7rem' }}
-                                                            title={isBanniere ? "Cliquer pour retirer des bannières du mandat" : "Définir comme bannière du mandat"}
+                                                            style={{ fontSize: "0.7rem" }}
+                                                            title={
+                                                                isBanniere
+                                                                    ? "Cliquer pour retirer des bannières du mandat"
+                                                                    : "Définir comme bannière du mandat"
+                                                            }
                                                             onClick={() => {
-                                                                mutationPhoto.mutate({ type: "banniere", id: isBanniere ? 0 : elt.id });
+                                                                mutationPhoto.mutate({
+                                                                    type: "banniere",
+                                                                    id: isBanniere ? 0 : elt.id,
+                                                                });
                                                                 handleCancelRename();
                                                             }}
                                                         >
@@ -302,14 +335,13 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
     );
 }
 
-
 /**
  * Page Media — structure identique à AssoMembres.
  * Liste les mandats, chacun avec ses photos.
  */
 export default function AssosMedia({ asso_id, membreData }) {
     const { data: asso, isLoading } = useQuery({
-        queryKey: ['asso', asso_id],
+        queryKey: ["asso", asso_id],
         queryFn: () => chargerAsso(asso_id),
     });
 
@@ -322,12 +354,9 @@ export default function AssosMedia({ asso_id, membreData }) {
         });
     }, [asso]);
 
-    return <OngletTemplate
-        titre="Les photos"
-        isLoading={isLoading}
-    >
-        {
-            sortedMandats.map((mandat) => (
+    return (
+        <OngletTemplate titre="Les photos" isLoading={isLoading}>
+            {sortedMandats.map((mandat) => (
                 <MandatMedia
                     key={mandat.id}
                     mandat_id={mandat.id}
@@ -335,7 +364,7 @@ export default function AssosMedia({ asso_id, membreData }) {
                     assoData={asso}
                     membreData={membreData}
                 />
-            ))
-        }
-    </OngletTemplate>;
+            ))}
+        </OngletTemplate>
+    );
 }

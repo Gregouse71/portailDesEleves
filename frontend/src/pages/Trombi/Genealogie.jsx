@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 
 /**
  * Hash simple et déterministe d'une chaîne en entier 32 bits (djb2-like).
@@ -28,11 +28,14 @@ function creerGenerateurAleatoire(graine) {
 }
 
 function graineDepuisGraphe(noeuds, liens) {
-    const idsTries = noeuds.map((n) => n.id).sort((a, b) => a - b).join(',');
+    const idsTries = noeuds
+        .map((n) => n.id)
+        .sort((a, b) => a - b)
+        .join(",");
     const liensTries = liens
         .map((l) => `${l.source}-${l.cible}-${l.relation || l.type}`)
         .sort()
-        .join(',');
+        .join(",");
     return hashChaine(`${idsTries}|${liensTries}`);
 }
 
@@ -55,7 +58,6 @@ const NB_ESSAIS = 30;
 function typeRelation(lien) {
     return lien.relation || lien.type;
 }
-
 
 //Regroupe les ids d'un même niveau reliés par des liens 'co' en clusters
 function construireClustersCos(ids, cosDe) {
@@ -94,7 +96,7 @@ function construireClustersCos(ids, cosDe) {
             let courant = depart;
             for (;;) {
                 const suivants = voisinsAuNiveau(courant).filter(
-                    (v) => membres.has(v) && v !== precedent && !vus.has(v)
+                    (v) => membres.has(v) && v !== precedent && !vus.has(v),
                 );
                 if (suivants.length === 0) break;
                 const suivant = suivants[0];
@@ -104,7 +106,9 @@ function construireClustersCos(ids, cosDe) {
                 courant = suivant;
             }
             // Sécurité (cycle ou cas inattendu)
-            membres.forEach((m) => { if (!vus.has(m)) ordre.push(m); });
+            membres.forEach((m) => {
+                if (!vus.has(m)) ordre.push(m);
+            });
             clusters.push(ordre);
         } else {
             // Composante avec ramification
@@ -121,7 +125,7 @@ function calculerNiveaux(noeuds, liens) {
 
     const cosDe = new Map();
     liens.forEach((l) => {
-        if (typeRelation(l) === 'co') {
+        if (typeRelation(l) === "co") {
             if (!cosDe.has(l.source)) cosDe.set(l.source, []);
             cosDe.get(l.source).push(l.cible);
             if (!cosDe.has(l.cible)) cosDe.set(l.cible, []);
@@ -154,7 +158,7 @@ function calculerNiveaux(noeuds, liens) {
     const degreEntrant = new Array(clusters.length).fill(0);
     const arcsVus = new Set();
     liens.forEach((l) => {
-        if (typeRelation(l) === 'co') return;
+        if (typeRelation(l) === "co") return;
         const cSource = clusterDe.get(l.source);
         const cCible = clusterDe.get(l.cible);
         if (cSource === undefined || cCible === undefined || cSource === cCible) return;
@@ -169,7 +173,9 @@ function calculerNiveaux(noeuds, liens) {
     const niveauCluster = new Array(clusters.length).fill(0);
     const degreRestant = [...degreEntrant];
     const file = [];
-    degreRestant.forEach((d, i) => { if (d === 0) file.push(i); });
+    degreRestant.forEach((d, i) => {
+        if (d === 0) file.push(i);
+    });
     let curseur = 0;
     while (curseur < file.length) {
         const c = file[curseur];
@@ -202,7 +208,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
     const parentsDe = new Map();
     const cosDe = new Map();
     liens.forEach((l) => {
-        if (typeRelation(l) === 'co') {
+        if (typeRelation(l) === "co") {
             if (!cosDe.has(l.source)) cosDe.set(l.source, []);
             cosDe.get(l.source).push(l.cible);
             if (!cosDe.has(l.cible)) cosDe.set(l.cible, []);
@@ -225,10 +231,9 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
         clustersParNiveau.set(niv, construireClustersCos(idsParNiveau.get(niv), cosDe));
     });
 
-    const largeurCluster = (cluster) =>
-        Math.max(1, (cluster.length - 1) * ESPACEMENT_CO + 1);
+    const largeurCluster = (cluster) => Math.max(1, (cluster.length - 1) * ESPACEMENT_CO + 1);
 
-    const clefCluster = (cluster) => [...cluster].sort((a, b) => a - b).join(',');
+    const clefCluster = (cluster) => [...cluster].sort((a, b) => a - b).join(",");
 
     const clusterKeyDe = new Map();
     niveauxTries.forEach((niv) => {
@@ -285,9 +290,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
     niveauxTries.forEach((niv) => {
         let x = 0;
         clustersParNiveau.get(niv).forEach((cluster) => {
-            const ordre = randomiserOrientation && alea() < 0.5
-                ? [...cluster].reverse()
-                : cluster;
+            const ordre = randomiserOrientation && alea() < 0.5 ? [...cluster].reverse() : cluster;
             ordre.forEach((id, i) => {
                 xDe.set(id, x + i * ESPACEMENT_CO);
             });
@@ -305,7 +308,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
                 compte += 1;
             }
         });
-        return compte > 0 ? somme / compte : xDe.get(id) ?? 0;
+        return compte > 0 ? somme / compte : (xDe.get(id) ?? 0);
     };
 
     const placerMembresCluster = (ordre, cibles) => {
@@ -340,9 +343,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
             return { ordonne: cluster, centre: centreCibles, relatives, largeur };
         }
 
-        const ciblesToutesDirections = new Map(
-            cluster.map((id) => [id, barycentreNoeud(id, tousVoisinsDe)])
-        );
+        const ciblesToutesDirections = new Map(cluster.map((id) => [id, barycentreNoeud(id, tousVoisinsDe)]));
 
         const ordreFixe = ordreFixeParClef.get(clefCluster(cluster)) ?? cluster;
         const ordreInverse = [...ordreFixe].reverse();
@@ -351,7 +352,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
             const { relatives, largeur } = placerMembresCluster(ordre, cibles);
             const cout = ordre.reduce(
                 (s, id) => s + Math.abs(centreCibles + relatives.get(id) - ciblesToutesDirections.get(id)),
-                0
+                0,
             );
             return { ordre, relatives, largeur, cout };
         };
@@ -412,9 +413,8 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
                 let l = k;
                 while (
                     l + 1 < items.length &&
-                    Math.abs(
-                        finales[l + 1] - finales[l] - (items[l].largeur / 2 + items[l + 1].largeur / 2)
-                    ) < EPSILON_COLLE
+                    Math.abs(finales[l + 1] - finales[l] - (items[l].largeur / 2 + items[l + 1].largeur / 2)) <
+                        EPSILON_COLLE
                 ) {
                     l += 1;
                 }
@@ -459,9 +459,15 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
             const cur = pile.pop();
             if (cur === gauche || bloc.has(cur)) continue;
             bloc.add(cur);
-            (cosDe.get(cur) || []).forEach((v) => { if (v !== gauche && !bloc.has(v)) pile.push(v); });
-            (enfantsDe.get(cur) || []).forEach((v) => { if (v !== gauche && !bloc.has(v)) pile.push(v); });
-            (parentsDe.get(cur) || []).forEach((v) => { if (v !== gauche && !bloc.has(v)) pile.push(v); });
+            (cosDe.get(cur) || []).forEach((v) => {
+                if (v !== gauche && !bloc.has(v)) pile.push(v);
+            });
+            (enfantsDe.get(cur) || []).forEach((v) => {
+                if (v !== gauche && !bloc.has(v)) pile.push(v);
+            });
+            (parentsDe.get(cur) || []).forEach((v) => {
+                if (v !== gauche && !bloc.has(v)) pile.push(v);
+            });
         }
         return bloc;
     };
@@ -480,8 +486,8 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
                     pairesCo.push([id, v]);
                 });
             });
-            pairesCo.sort((p1, p2) =>
-                Math.max(xDe.get(p2[0]), xDe.get(p2[1])) - Math.max(xDe.get(p1[0]), xDe.get(p1[1]))
+            pairesCo.sort(
+                (p1, p2) => Math.max(xDe.get(p2[0]), xDe.get(p2[1])) - Math.max(xDe.get(p1[0]), xDe.get(p1[1])),
             );
 
             pairesCo.forEach(([a, b]) => {
@@ -499,9 +505,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
                             const d = ids[i + 1];
                             const gEnBloc = bloc.has(g);
                             const dEnBloc = bloc.has(d);
-                            const contrainte = versLaGauche
-                                ? (!gEnBloc && dEnBloc)
-                                : (gEnBloc && !dEnBloc);
+                            const contrainte = versLaGauche ? !gEnBloc && dEnBloc : gEnBloc && !dEnBloc;
                             if (!contrainte) continue;
                             const gap = xDe.get(d) - xDe.get(g);
                             delta = Math.min(delta, Math.max(0, gap - ESPACEMENT_CO));
@@ -550,10 +554,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
 
         const propager = (depart, profondeur) => {
             if (profondeur > PROFONDEUR_MAX_PROPAGATION) return;
-            const voisins = [
-                ...(parentsDe.get(depart) || []),
-                ...(enfantsDe.get(depart) || []),
-            ];
+            const voisins = [...(parentsDe.get(depart) || []), ...(enfantsDe.get(depart) || [])];
             voisins.forEach((voisin) => {
                 if (visites.has(voisin)) return;
                 visites.add(voisin);
@@ -573,7 +574,6 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
         return cout;
     };
 
-
     const coutGlobalMarrainage = () => {
         let cout = 0;
 
@@ -590,12 +590,10 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
 
     const copierPositions = () => new Map(xDe);
 
-
     const restaurerPositions = (positions) => {
         xDe.clear();
         positions.forEach((x, id) => xDe.set(id, x));
     };
-
 
     const evaluerOrientationApresTassement = (modifierOrientation) => {
         const sauvegarde = copierPositions();
@@ -615,7 +613,6 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
             positions: resultat,
         };
     };
-
 
     const inverserClustersSurPlace = (niv) => {
         let unChangement = false;
@@ -644,7 +641,6 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
             } else {
                 restaurerPositions(actuel.positions);
             }
-
         });
         return unChangement;
     };
@@ -702,9 +698,7 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
 
     for (let passe = 0; passe < NB_PASSES_BARYCENTRE; passe += 1) {
         const descendant = passe % 2 === 0;
-        const ordreNiveaux = descendant
-            ? niveauxTries.slice(1)
-            : niveauxTries.slice(0, -1).reverse();
+        const ordreNiveaux = descendant ? niveauxTries.slice(1) : niveauxTries.slice(0, -1).reverse();
 
         ordreNiveaux.forEach((niv) => {
             const voisinsDe = descendant ? parentsDe : enfantsDe;
@@ -723,25 +717,29 @@ function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
 
     const paireVuesMarrainage = new Set();
     let coutMarrainage = 0;
-    enfantsDe.forEach((enfants, parent) => enfants.forEach((enfant) => {
-        const clef = parent < enfant ? `${parent}|${enfant}` : `${enfant}|${parent}`;
-        if (paireVuesMarrainage.has(clef)) return;
-        paireVuesMarrainage.add(clef);
-        if (xDe.has(parent) && xDe.has(enfant)) {
-            coutMarrainage += Math.abs(xDe.get(parent) - xDe.get(enfant));
-        }
-    }));
+    enfantsDe.forEach((enfants, parent) =>
+        enfants.forEach((enfant) => {
+            const clef = parent < enfant ? `${parent}|${enfant}` : `${enfant}|${parent}`;
+            if (paireVuesMarrainage.has(clef)) return;
+            paireVuesMarrainage.add(clef);
+            if (xDe.has(parent) && xDe.has(enfant)) {
+                coutMarrainage += Math.abs(xDe.get(parent) - xDe.get(enfant));
+            }
+        }),
+    );
 
     const paireVuesCo = new Set();
     let coutCo = 0;
-    cosDe.forEach((cos, id) => cos.forEach((c) => {
-        const clef = id < c ? `${id}|${c}` : `${c}|${id}`;
-        if (paireVuesCo.has(clef)) return;
-        paireVuesCo.add(clef);
-        if (xDe.has(id) && xDe.has(c)) {
-            coutCo += Math.abs(xDe.get(id) - xDe.get(c));
-        }
-    }));
+    cosDe.forEach((cos, id) =>
+        cos.forEach((c) => {
+            const clef = id < c ? `${id}|${c}` : `${c}|${id}`;
+            if (paireVuesCo.has(clef)) return;
+            paireVuesCo.add(clef);
+            if (xDe.has(id) && xDe.has(c)) {
+                coutCo += Math.abs(xDe.get(id) - xDe.get(c));
+            }
+        }),
+    );
 
     const positions = new Map();
     niveauxTries.forEach((niv) => {
@@ -799,34 +797,33 @@ function GenealogyTree({ noeuds = [], liens = [], noeudsChemin = [] }) {
         return <p className="text-muted">Aucune donnée à afficher.</p>;
     }
 
-
     const classeDuLien = (lien) => {
         const relation = lien.relation || lien.type;
         const classes = [];
 
-        if (lien.type === 'chemin') {
-            classes.push('lien-chemin');
-        } else if (relation === 'co') {
-            classes.push('lien-co');
+        if (lien.type === "chemin") {
+            classes.push("lien-chemin");
+        } else if (relation === "co") {
+            classes.push("lien-co");
         } else {
-            classes.push('lien-marrainage');
+            classes.push("lien-marrainage");
         }
 
-        if (lien.type === 'chemin' && relation === 'co') {
-            classes.push('lien-pointille');
+        if (lien.type === "chemin" && relation === "co") {
+            classes.push("lien-pointille");
         }
 
-        return classes.join(' ');
+        return classes.join(" ");
     };
 
-    const prioriteType = (type) => (type === 'chemin' ? 2 : type === 'co' ? 0 : 1);
+    const prioriteType = (type) => (type === "chemin" ? 2 : type === "co" ? 0 : 1);
     const liensAffiches = [...liens].sort((a, b) => prioriteType(a.type) - prioriteType(b.type));
 
-    // Redirige vers la page de l'utilisateur cliqué. 
+    // Redirige vers la page de l'utilisateur cliqué.
     const allerVersUtilisateur = (id, evenement) => {
         const url = `/utilisateur/${id}`;
         if (evenement.ctrlKey || evenement.metaKey || evenement.button === 1) {
-            window.open(url, '_blank');
+            window.open(url, "_blank");
         } else {
             navigate(url);
         }
@@ -840,25 +837,20 @@ function GenealogyTree({ noeuds = [], liens = [], noeudsChemin = [] }) {
                     const b = positions.get(lien.cible);
                     if (!a || !b) return null;
                     return (
-                        <line
-                            key={`lien-${i}`}
-                            x1={a.x} y1={a.y}
-                            x2={b.x} y2={b.y}
-                            className={classeDuLien(lien)}
-                        />
+                        <line key={`lien-${i}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={classeDuLien(lien)} />
                     );
                 })}
                 {[...positions.entries()].map(([id, pos]) => (
                     <g
                         key={id}
-                        className={noeudsChemin.includes(id) ? 'noeud noeud-chemin' : 'noeud'}
+                        className={noeudsChemin.includes(id) ? "noeud noeud-chemin" : "noeud"}
                         role="link"
                         tabIndex={0}
-                        style={{ cursor: 'pointer' }}
+                        style={{ cursor: "pointer" }}
                         onClick={(e) => allerVersUtilisateur(id, e)}
                         onAuxClick={(e) => allerVersUtilisateur(id, e)}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
+                            if (e.key === "Enter" || e.key === " ") {
                                 e.preventDefault();
                                 allerVersUtilisateur(id, e);
                             }
@@ -872,12 +864,7 @@ function GenealogyTree({ noeuds = [], liens = [], noeudsChemin = [] }) {
                             rx={8}
                         />
 
-                        <text
-                            x={pos.x}
-                            y={pos.y + 1.5}
-                            textAnchor="middle"
-                            dominantBaseline="middle"
-                        >
+                        <text x={pos.x} y={pos.y + 1.5} textAnchor="middle" dominantBaseline="middle">
                             {pos.nom_utilisateur}
                         </text>
                     </g>

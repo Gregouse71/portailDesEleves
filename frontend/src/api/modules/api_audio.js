@@ -1,4 +1,11 @@
-import { API_BASE_URL, createApiDelete, createApiGet, createApiPatch, createApiPost, createApiPostFormData } from "../base";
+import {
+    API_BASE_URL,
+    createApiDelete,
+    createApiGet,
+    createApiPatch,
+    createApiPost,
+    createApiPostFormData,
+} from "../base";
 
 const AUDIO_BASE_URL = `${API_BASE_URL}/audio`;
 

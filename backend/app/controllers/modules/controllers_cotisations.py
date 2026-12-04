@@ -11,26 +11,28 @@ from app.services.modules.services_cotisations import (
     patch_cotisation,
     supprimer_cotisation,
     ajouter_membre_cotisation,
-    supprimer_membre_cotisation
+    supprimer_membre_cotisation,
 )
 from app.utils.decorators import est_membre_de_asso
 
-controllers_cotisations = Blueprint('controllers_cotisations', __name__)
+controllers_cotisations = Blueprint("controllers_cotisations", __name__)
 
-@controllers_cotisations.get('/<int:association_id>/cotisations')
+
+@controllers_cotisations.get("/<int:association_id>/cotisations")
 @login_required
 def route_get_cotisations(association_id):
     """Gets all cotisations for a given association."""
     cotisations = get_cotisations_for_association(association_id)
     return jsonify([c.to_dict() for c in cotisations]), 200
 
-@controllers_cotisations.post('/<int:association_id>/cotisation')
+
+@controllers_cotisations.post("/<int:association_id>/cotisation")
 @login_required
 @est_membre_de_asso(admin=True)
 def route_add_cotisation(association_id):
     """Creates a new cotisation."""
     data = request.get_json()
-    if not data or not data.get('nom') or not data.get('date_debut') or not data.get('date_fin'):
+    if not data or not data.get("nom") or not data.get("date_debut") or not data.get("date_fin"):
         return jsonify({"success": False, "message": "Champs obligatoires manquants."}), 400
 
     new_cot = creer_cotisation(association_id, data)
@@ -38,7 +40,8 @@ def route_add_cotisation(association_id):
         return jsonify({"success": True, "cotisation": new_cot.to_dict()}), 201
     return jsonify({"success": False, "message": "Erreur lors de la création de la cotisation."}), 500
 
-@controllers_cotisations.put('/<int:association_id>/cotisation/<int:cotisation_id>')
+
+@controllers_cotisations.put("/<int:association_id>/cotisation/<int:cotisation_id>")
 @login_required
 @est_membre_de_asso(admin=True)
 def route_update_cotisation(association_id, cotisation_id):
@@ -53,7 +56,8 @@ def route_update_cotisation(association_id, cotisation_id):
         return jsonify({"success": True, "cotisation": updated_cot.to_dict()}), 200
     return jsonify({"success": False, "message": "Erreur lors de la mise à jour de la cotisation."}), 500
 
-@controllers_cotisations.delete('/<int:association_id>/cotisation/<int:cotisation_id>')
+
+@controllers_cotisations.delete("/<int:association_id>/cotisation/<int:cotisation_id>")
 @login_required
 @est_membre_de_asso(admin=True)
 def route_delete_cotisation(association_id, cotisation_id):
@@ -66,13 +70,14 @@ def route_delete_cotisation(association_id, cotisation_id):
         return jsonify({"success": True, "message": "Cotisation supprimée avec succès."}), 200
     return jsonify({"success": False, "message": "Erreur lors de la suppression."}), 500
 
-@controllers_cotisations.post('/<int:association_id>/cotisation/<int:cotisation_id>/membres')
+
+@controllers_cotisations.post("/<int:association_id>/cotisation/<int:cotisation_id>/membres")
 @login_required
 @est_membre_de_asso(admin=True)
 def route_add_membre(association_id, cotisation_id):
     """Adds a user to a cotisation."""
     data = request.get_json()
-    user_id = data.get('utilisateur_id')
+    user_id = data.get("utilisateur_id")
     if not user_id:
         return jsonify({"success": False, "message": "utilisateur_id requis."}), 400
 
@@ -85,7 +90,8 @@ def route_add_membre(association_id, cotisation_id):
         return jsonify({"success": True, "membre": link.to_dict()}), 201
     return jsonify({"success": False, "message": "Erreur lors de l'ajout du membre."}), 500
 
-@controllers_cotisations.delete('/<int:association_id>/cotisation/<int:cotisation_id>/membres/<int:user_id>')
+
+@controllers_cotisations.delete("/<int:association_id>/cotisation/<int:cotisation_id>/membres/<int:user_id>")
 @login_required
 @est_membre_de_asso(admin=True)
 def route_delete_membre(association_id, cotisation_id, user_id):
@@ -98,7 +104,8 @@ def route_delete_membre(association_id, cotisation_id, user_id):
         return jsonify({"success": True, "message": "Membre retiré avec succès."}), 200
     return jsonify({"success": False, "message": "Erreur lors du retrait du membre."}), 500
 
-@controllers_cotisations.get('/<int:association_id>/cotisation/<int:cotisation_id>/export')
+
+@controllers_cotisations.get("/<int:association_id>/cotisation/<int:cotisation_id>/export")
 @login_required
 @est_membre_de_asso(admin=True)
 def route_export_csv(association_id, cotisation_id):
@@ -115,25 +122,22 @@ def route_export_csv(association_id, cotisation_id):
     for link in cot.membres:
         user = link.utilisateur
         if user:
-            writer.writerow({
-                "id": user.id,
-                "nom_utilisateur": user.nom_utilisateur,
-                "prenom": user.prenom,
-                "nom": user.nom,
-                "promotion": user.promotion,
-                "email": user.email,
-                "cycle": user.cycle
-            })
+            writer.writerow(
+                {
+                    "id": user.id,
+                    "nom_utilisateur": user.nom_utilisateur,
+                    "prenom": user.prenom,
+                    "nom": user.nom,
+                    "promotion": user.promotion,
+                    "email": user.email,
+                    "cycle": user.cycle,
+                }
+            )
 
     proxy.seek(0)
     mem = io.BytesIO()
-    mem.write(proxy.getvalue().encode('utf-8'))
+    mem.write(proxy.getvalue().encode("utf-8"))
     mem.seek(0)
     proxy.close()
 
-    return send_file(
-        mem,
-        mimetype='text/csv',
-        as_attachment=True,
-        download_name=f'cotisants_{cot.nom}.csv'
-    )
+    return send_file(mem, mimetype="text/csv", as_attachment=True, download_name=f"cotisants_{cot.nom}.csv")

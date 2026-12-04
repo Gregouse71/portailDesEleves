@@ -12,7 +12,7 @@ function AssoMembres({ asso_id, membreData }) {
     const [nomNouveauMandat, setNomNouveauMandat] = useState("");
 
     const { data: asso = { mandat: "" }, isLoading } = useQuery({
-        queryKey: ['asso', asso_id],
+        queryKey: ["asso", asso_id],
         queryFn: () => chargerAsso(asso_id),
     });
 
@@ -30,42 +30,56 @@ function AssoMembres({ asso_id, membreData }) {
             try {
                 const maxPosition = asso.mandats.reduce((max, mandat) => Math.max(max, mandat.position), 0);
                 await ajouterMandat(asso_id, nom, maxPosition + 1);
-                queryClient.invalidateQueries(['asso', asso_id]);
+                queryClient.invalidateQueries(["asso", asso_id]);
                 setNomNouveauMandat("");
             } catch (erreur) {
                 console.error(erreur);
             }
         }
         setIsAjoutMandat(false);
-    }
+    };
 
-    return <OngletTemplate
-        titre="Les membres"
-        isLoading={isLoading}
-        avecBouton={membreData.autorise} onButonClick={() => setIsAjoutMandat(!isAjoutMandat)}
-    >
-        <div className="mb-3">
-            {isAjoutMandat && (
-                <Card>
-                    <Card.Body>
-                        <Card.Title>Ajouter un mandat</Card.Title>
-                        <div className="w-100 p-2">
-                            <Form.Group className="mb-2 text-start">
-                                <Form.Label>Nom du mandat</Form.Label>
-                                <Form.Control value={nomNouveauMandat} onChange={(e) => setNomNouveauMandat(e.target.value)} />
-                            </Form.Group>
-                            <Button variant="primary" onClick={() => handleNouveauMandat(nomNouveauMandat)} disabled={!nomNouveauMandat}>Ajouter</Button>
-                            <Button variant="secondary" onClick={() => setIsAjoutMandat(false)} className="ms-2">Annuler</Button>
-                        </div>
-                    </Card.Body>
-                </Card>
-            )}
-        </div>
+    return (
+        <OngletTemplate
+            titre="Les membres"
+            isLoading={isLoading}
+            avecBouton={membreData.autorise}
+            onButonClick={() => setIsAjoutMandat(!isAjoutMandat)}
+        >
+            <div className="mb-3">
+                {isAjoutMandat && (
+                    <Card>
+                        <Card.Body>
+                            <Card.Title>Ajouter un mandat</Card.Title>
+                            <div className="w-100 p-2">
+                                <Form.Group className="mb-2 text-start">
+                                    <Form.Label>Nom du mandat</Form.Label>
+                                    <Form.Control
+                                        value={nomNouveauMandat}
+                                        onChange={(e) => setNomNouveauMandat(e.target.value)}
+                                    />
+                                </Form.Group>
+                                <Button
+                                    variant="primary"
+                                    onClick={() => handleNouveauMandat(nomNouveauMandat)}
+                                    disabled={!nomNouveauMandat}
+                                >
+                                    Ajouter
+                                </Button>
+                                <Button variant="secondary" onClick={() => setIsAjoutMandat(false)} className="ms-2">
+                                    Annuler
+                                </Button>
+                            </div>
+                        </Card.Body>
+                    </Card>
+                )}
+            </div>
 
-        {sortedMandats.map((mandat, i) => (
-            <AssoMandat key={i} id={mandat.id} asso={asso} membreData={membreData} />
-        ))}
-    </OngletTemplate>;
+            {sortedMandats.map((mandat, i) => (
+                <AssoMandat key={i} id={mandat.id} asso={asso} membreData={membreData} />
+            ))}
+        </OngletTemplate>
+    );
 }
 
 export default AssoMembres;

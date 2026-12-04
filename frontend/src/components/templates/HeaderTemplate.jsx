@@ -1,10 +1,10 @@
-import { Card, Row, Col, Image } from 'react-bootstrap';
-import DropdownEditer from '../elements/DropdownEditer';
-import { UPLOAD_BASE_URL } from '../../api/base';
+import { Card, Row, Col, Image } from "react-bootstrap";
+import DropdownEditer from "../elements/DropdownEditer";
+import { UPLOAD_BASE_URL } from "../../api/base";
 
 function getImageUrl(urlOrPath) {
     if (!urlOrPath) return null;
-    if (urlOrPath.startsWith('http://') || urlOrPath.startsWith('https://') || urlOrPath.startsWith('/')) {
+    if (urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://") || urlOrPath.startsWith("/")) {
         return urlOrPath;
     }
     return `${UPLOAD_BASE_URL}/${urlOrPath}`;
@@ -17,7 +17,7 @@ function getImageUrl(urlOrPath) {
 export default function HeaderTemplate({
     banniere,
     image,
-    imageAlt = '',
+    imageAlt = "",
     imageHeight,
     titre,
     sousTitre,
@@ -31,25 +31,25 @@ export default function HeaderTemplate({
     children,
 }) {
     const banniereUrl = getImageUrl(banniere);
-    const imageUrl = getImageUrl(image) || '/assets/icons/group.svg';
-    const isGif = typeof banniere === 'string' && banniere.toLowerCase().endsWith('.gif');
+    const imageUrl = getImageUrl(image) || "/assets/icons/group.svg";
+    const isGif = typeof banniere === "string" && banniere.toLowerCase().endsWith(".gif");
 
     const imgHeight = imageHeight ?? (photoADroite ? 200 : 150);
     const offset = `-${imgHeight - 30}px`;
 
     const headerStyle = {
-        backgroundImage: banniereUrl ? `url(${banniereUrl})` : 'none',
-        height: '170px',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        imageRendering: isGif ? 'pixelated' : 'auto',
+        backgroundImage: banniereUrl ? `url(${banniereUrl})` : "none",
+        height: "170px",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        imageRendering: isGif ? "pixelated" : "auto",
     };
 
     const imageStyle = {
-        position: 'relative',
+        position: "relative",
         top: offset,
         height: `${imgHeight}px`,
-        border: '2px solid white',
+        border: "2px solid white",
         marginBottom: offset,
     };
 

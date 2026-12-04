@@ -2,10 +2,9 @@ $tag-color-light: #16a085; // A vibrant green/teal
 $tag-color-dark: #8e44ad; // A vibrant purple
 
 .post-container {
-    &>.card-body {
+    & > .card-body {
         padding-bottom: 0;
     }
-
 }
 
 .post-tag-badge {
@@ -13,7 +12,7 @@ $tag-color-dark: #8e44ad; // A vibrant purple
     color: #fff;
 }
 
-[data-theme='dark'] {
+[data-theme="dark"] {
     .post-tag-badge {
         background-color: $tag-color-dark;
     }

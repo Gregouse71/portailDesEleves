@@ -12,9 +12,13 @@ export default function BaptemeManager() {
                     await baptiserToutLeMonde();
                     queryClient.invalidateQueries(["permissions"]);
                 }
-    }
+    };
 
-    return <>
-        <Button variant="secondary" className="me-3" onClick={baptiserTous}>Baptiser tous les utilisateurs</Button>
-    </>
+    return (
+        <>
+            <Button variant="secondary" className="me-3" onClick={baptiserTous}>
+                Baptiser tous les utilisateurs
+            </Button>
+        </>
+    );
 }

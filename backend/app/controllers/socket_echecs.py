@@ -3,127 +3,138 @@ from flask_socketio import emit, join_room, leave_room
 
 from app.extensions import socketio
 from app.services.services_echecs import (
-    jouer_coup, coups_legaux, get_partie,
-    abandonner, proposer_nulle, accepter_nulle,
-    creer_defi, annuler_defi, accepter_defi, liste_defis, leaderboard_elo,
+    jouer_coup,
+    coups_legaux,
+    get_partie,
+    abandonner,
+    proposer_nulle,
+    accepter_nulle,
+    creer_defi,
+    annuler_defi,
+    accepter_defi,
+    liste_defis,
+    leaderboard_elo,
 )
 
 
 # ── Room d'une partie ────────────────────────────────────────────────────
 
-@socketio.on('echecs_rejoindre')
+
+@socketio.on("echecs_rejoindre")
 def on_rejoindre(data):
     if not current_user.is_authenticated:
         return False
-    join_room(f'echecs_{data["partie_id"]}')
-    emit('echecs_etat', get_partie(data['partie_id']))
+    join_room(f"echecs_{data['partie_id']}")
+    emit("echecs_etat", get_partie(data["partie_id"]))
 
 
-@socketio.on('echecs_quitter')
+@socketio.on("echecs_quitter")
 def on_quitter(data):
-    leave_room(f'echecs_{data["partie_id"]}')
+    leave_room(f"echecs_{data['partie_id']}")
 
 
-@socketio.on('echecs_coup')
+@socketio.on("echecs_coup")
 def on_coup(data):
     if not current_user.is_authenticated:
         return False
     try:
-        result = jouer_coup(data['partie_id'], current_user.id, data, socketio)
-        if result.get('besoin_promotion'):
-            emit('echecs_promotion', result)
+        result = jouer_coup(data["partie_id"], current_user.id, data, socketio)
+        if result.get("besoin_promotion"):
+            emit("echecs_promotion", result)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
 
-@socketio.on('echecs_coups_legaux')
+@socketio.on("echecs_coups_legaux")
 def on_coups_legaux(data):
     if not current_user.is_authenticated:
         return False
-    coups = coups_legaux(data['partie_id'], data['case'], current_user.id)
-    emit('echecs_coups_legaux_resultat', {'case': data['case'], 'coups': coups})
+    coups = coups_legaux(data["partie_id"], data["case"], current_user.id)
+    emit("echecs_coups_legaux_resultat", {"case": data["case"], "coups": coups})
 
 
-@socketio.on('echecs_abandonner')
+@socketio.on("echecs_abandonner")
 def on_abandonner(data):
     if not current_user.is_authenticated:
         return False
     try:
-        abandonner(data['partie_id'], current_user.id, socketio)
+        abandonner(data["partie_id"], current_user.id, socketio)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
 
-@socketio.on('echecs_proposer_nulle')
+@socketio.on("echecs_proposer_nulle")
 def on_proposer_nulle(data):
     if not current_user.is_authenticated:
         return False
     try:
-        proposer_nulle(data['partie_id'], current_user.id, socketio)
+        proposer_nulle(data["partie_id"], current_user.id, socketio)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
 
-@socketio.on('echecs_accepter_nulle')
+@socketio.on("echecs_accepter_nulle")
 def on_accepter_nulle(data):
     if not current_user.is_authenticated:
         return False
     try:
-        accepter_nulle(data['partie_id'], current_user.id, socketio)
+        accepter_nulle(data["partie_id"], current_user.id, socketio)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
 
 # ── Room du lobby ────────────────────────────────────────────────────────
 
-@socketio.on('echecs_lobby_rejoindre')
+
+@socketio.on("echecs_lobby_rejoindre")
 def on_lobby_rejoindre():
     if not current_user.is_authenticated:
         return False
-    join_room('echecs_lobby')
-    emit('echecs_defis', liste_defis(current_user.id))
-    emit('echecs_leaderboard', leaderboard_elo(current_user.id))
+    join_room("echecs_lobby")
+    emit("echecs_defis", liste_defis(current_user.id))
+    emit("echecs_leaderboard", leaderboard_elo(current_user.id))
 
 
-@socketio.on('echecs_lobby_quitter')
+@socketio.on("echecs_lobby_quitter")
 def on_lobby_quitter():
-    leave_room('echecs_lobby')
+    leave_room("echecs_lobby")
 
 
-@socketio.on('echecs_lobby_creer_defi')
+@socketio.on("echecs_lobby_creer_defi")
 def on_lobby_creer_defi(data):
     if not current_user.is_authenticated:
         return False
     try:
         result = creer_defi(current_user, data, socketio)
-        emit('echecs_defi_cree', result)
+        emit("echecs_defi_cree", result)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
 
-@socketio.on('echecs_lobby_annuler_defi')
+@socketio.on("echecs_lobby_annuler_defi")
 def on_lobby_annuler_defi(data):
     if not current_user.is_authenticated:
         return False
     try:
-        annuler_defi(data['defi_id'], current_user.id, socketio)
+        annuler_defi(data["defi_id"], current_user.id, socketio)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
 
-@socketio.on('echecs_lobby_accepter_defi')
+@socketio.on("echecs_lobby_accepter_defi")
 def on_lobby_accepter_defi(data):
     if not current_user.is_authenticated:
         return False
     try:
-        result = accepter_defi(data['defi_id'], current_user, socketio)
-        emit('echecs_defi_accepte_moi', result)
+        result = accepter_defi(data["defi_id"], current_user, socketio)
+        emit("echecs_defi_accepte_moi", result)
     except (ValueError, PermissionError) as e:
-        emit('echecs_erreur', {'erreur': str(e)})
+        emit("echecs_erreur", {"erreur": str(e)})
 
-@socketio.on('echecs_lobby_demander_maj')
+
+@socketio.on("echecs_lobby_demander_maj")
 def on_lobby_demander_maj():
     if not current_user.is_authenticated:
         return False
-    emit('echecs_defis', liste_defis(current_user.id))
-    emit('echecs_leaderboard', leaderboard_elo(current_user.id))
+    emit("echecs_defis", liste_defis(current_user.id))
+    emit("echecs_leaderboard", leaderboard_elo(current_user.id))

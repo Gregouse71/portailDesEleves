@@ -4,11 +4,12 @@ from app.models.models_global import GlobalVariable
 Les variables globales du projet 
 """
 
+
 def get_global_var(key):
     var = GlobalVariable.query.filter_by(key=key).first()
-    if var :
+    if var:
         return var.value
-    else :
+    else:
         return None
 
 
@@ -18,4 +19,3 @@ def set_global_var(key, value):
         var.value = value
     else:
         raise KeyError(f"Pas de variable globale de nom {key}")
-   

@@ -23,8 +23,8 @@ export default function FormulaireConnexion() {
         e.preventDefault();
         const success = await seConnecter(username, password);
         if (success) {
-            queryClient.removeQueries({ queryKey: ['id'] })
-            queryClient.removeQueries({ queryKey: ['donneesUtilisateur'] })
+            queryClient.removeQueries({ queryKey: ["id"] });
+            queryClient.removeQueries({ queryKey: ["donneesUtilisateur"] });
 
             // If it's an absolute URL or starts with /api, use window.location.href
             if (from.startsWith("http") || from.startsWith("/api")) {
@@ -38,8 +38,11 @@ export default function FormulaireConnexion() {
     }
 
     return (
-        <Container fluid className="connexion-main-container d-flex flex-column align-items-center justify-content-center min-vh-100 py-4">
-            <Card className="shadow-lg p-4 mb-4" style={{ maxWidth: '450px', width: '100%' }}>
+        <Container
+            fluid
+            className="connexion-main-container d-flex flex-column align-items-center justify-content-center min-vh-100 py-4"
+        >
+            <Card className="shadow-lg p-4 mb-4" style={{ maxWidth: "450px", width: "100%" }}>
                 <Card.Body>
                     <>
                         <h1 className="text-center mb-4 fs-3">
@@ -76,27 +79,29 @@ export default function FormulaireConnexion() {
                                 </Button>
                             </div>
 
-                            <Link to={'/oublie'} className="text-center text-muted mt-2">
+                            <Link to={"/oublie"} className="text-center text-muted mt-2">
                                 J&apos;ai oublié mon mot de passe
                             </Link>
-
                         </Form>
                     </>
                 </Card.Body>
             </Card>
 
-            <div className="text-center mt-3 text-secondary" style={{ maxWidth: '700px' }}>
+            <div className="text-center mt-3 text-secondary" style={{ maxWidth: "700px" }}>
                 <p className="mb-3 fs-4">
                     <Link to="/public" className="interactive-link">
                         Retour à l'espace public ➢
                     </Link>
                 </p>
                 <p className="small mb-1">
-                    En cas de problèmes d&apos;identification, si vous souhaitez vous désinscrire du site et/ou retirer vos données, ou pour toute autre question, contactez le
-                    <a href={`mailto:${VP_GEEK_EMAIL}`} className="ms-1">VP Geek ({VP_GEEK_EMAIL})</a>.
+                    En cas de problèmes d&apos;identification, si vous souhaitez vous désinscrire du site et/ou retirer
+                    vos données, ou pour toute autre question, contactez le
+                    <a href={`mailto:${VP_GEEK_EMAIL}`} className="ms-1">
+                        VP Geek ({VP_GEEK_EMAIL})
+                    </a>
+                    .
                 </p>
             </div>
-
         </Container>
     );
 }

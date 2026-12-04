@@ -3,11 +3,7 @@ import "../../assets/styles/DropdownEditer.scss";
 
 export default function DropdownEditer({ list }) {
     return (
-        <Dropdown
-            align="end"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-        >
+        <Dropdown align="end" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
             <Dropdown.Toggle
                 as="div"
                 className="no-caret p-0 border-0 bg-transparent"
@@ -16,11 +12,7 @@ export default function DropdownEditer({ list }) {
                 ⋮
             </Dropdown.Toggle>
 
-            <Dropdown.Menu
-                popperConfig={{ strategy: "fixed" }}
-                renderOnMount
-                className="dropdown-editer-menu"
-            >
+            <Dropdown.Menu popperConfig={{ strategy: "fixed" }} renderOnMount className="dropdown-editer-menu">
                 {list.map((elt, ind) =>
                     elt === "divider" ? (
                         <Dropdown.Divider key={ind} />
@@ -30,7 +22,7 @@ export default function DropdownEditer({ list }) {
                                 {elt.name}
                             </Dropdown.Item>
                         )
-                    )
+                    ),
                 )}
             </Dropdown.Menu>
         </Dropdown>

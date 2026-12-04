@@ -4,72 +4,72 @@
 
 // Table Overrides
 body[data-theme] .table > :not(caption) > * > * {
-  background-color: var(--card-bg);
-  border-color: var(--card-border-color);
-  color: var(--text-color);
+    background-color: var(--card-bg);
+    border-color: var(--card-border-color);
+    color: var(--text-color);
 }
 
 // Override for hover state
 body[data-theme] .table-hover > tbody > tr:hover > * {
-  background-color: var(--card-hover-bg);
-  color: var(--text-color);
+    background-color: var(--card-hover-bg);
+    color: var(--text-color);
 }
 
 // Dropdown Overrides
 body[data-theme] .dropdown-menu {
-  --bs-dropdown-bg: var(--card-bg);
-  --bs-dropdown-color: var(--text-color);
-  --bs-dropdown-border-color: var(--card-border-color);
-  --bs-dropdown-link-color: var(--text-color);
-  --bs-dropdown-link-hover-color: var(--text-color);
-  --bs-dropdown-link-hover-bg: var(--card-hover-bg);
-  --bs-dropdown-link-active-color: var(--global-white);
-  --bs-dropdown-link-active-bg: var(--primary-color);
-  --bs-dropdown-link-disabled-color: var(--text-color-secondary);
+    --bs-dropdown-bg: var(--card-bg);
+    --bs-dropdown-color: var(--text-color);
+    --bs-dropdown-border-color: var(--card-border-color);
+    --bs-dropdown-link-color: var(--text-color);
+    --bs-dropdown-link-hover-color: var(--text-color);
+    --bs-dropdown-link-hover-bg: var(--card-hover-bg);
+    --bs-dropdown-link-active-color: var(--global-white);
+    --bs-dropdown-link-active-bg: var(--primary-color);
+    --bs-dropdown-link-disabled-color: var(--text-color-secondary);
 
-  background-color: var(--card-bg);
-  border-color: var(--card-border-color);
-  border-width: 3px;
-  color: var(--text-color);
+    background-color: var(--card-bg);
+    border-color: var(--card-border-color);
+    border-width: 3px;
+    color: var(--text-color);
 }
 
 body[data-theme] .dropdown-item,
 body[data-theme] .dropdown-divider {
-  color: var(--text-color);
-  background-color: transparent;
-
-  &:hover,
-  &:focus {
-    background-color: var(--card-hover-bg);
     color: var(--text-color);
-  }
-
-  &:focus:not(:focus-visible) {
     background-color: transparent;
-    color: var(--text-color);
-  }
 
-  &:focus-visible {
-    background-color: var(--card-hover-bg);
-    color: var(--text-color);
-    outline: none;
-  }
+    &:hover,
+    &:focus {
+        background-color: var(--card-hover-bg);
+        color: var(--text-color);
+    }
 
-  &:active,
-  &.active {
-    background-color: var(--primary-color);
-    color: var(--global-white);
-  }
+    &:focus:not(:focus-visible) {
+        background-color: transparent;
+        color: var(--text-color);
+    }
 
-  &.disabled,
-  &:disabled {
-    color: var(--text-color-secondary);
-    background-color: transparent;
-  }
+    &:focus-visible {
+        background-color: var(--card-hover-bg);
+        color: var(--text-color);
+        outline: none;
+    }
+
+    &:active,
+    &.active {
+        background-color: var(--primary-color);
+        color: var(--global-white);
+    }
+
+    &.disabled,
+    &:disabled {
+        color: var(--text-color-secondary);
+        background-color: transparent;
+    }
 }
 
 .no-caret.dropdown-toggle::after {
-  display: none !important;
+    display: none !important;
 }
 
 // Fix for icons within specific button variants
@@ -143,46 +143,46 @@ body[data-theme] .pagination .page-item.disabled .page-link {
 
 // ListGroup Overrides
 body[data-theme] .list-group-item {
-  background-color: var(--card-bg);
-  border-color: var(--card-border-color);
-  color: var(--text-color);
-
-  &.list-group-item-action:hover,
-  &:hover {
-    background-color: var(--card-hover-bg);
+    background-color: var(--card-bg);
+    border-color: var(--card-border-color);
     color: var(--text-color);
-  }
 
-  p {
-    color: var(--text-color);
-  }
+    &.list-group-item-action:hover,
+    &:hover {
+        background-color: var(--card-hover-bg);
+        color: var(--text-color);
+    }
 
-  .text-muted {
-    color: var(--text-color-secondary) !important;
-  }
+    p {
+        color: var(--text-color);
+    }
+
+    .text-muted {
+        color: var(--text-color-secondary) !important;
+    }
 }
 
 // Form Controls
 body[data-theme] .form-control,
 body[data-theme] .form-select {
-  background-color: var(--card-bg);
-  border-color: var(--card-border-color);
-  color: var(--text-color);
-
-  &:focus {
     background-color: var(--card-bg);
-    border-color: var(--primary-color);
+    border-color: var(--card-border-color);
     color: var(--text-color);
-    box-shadow: 0 0 0 0.25rem var(--shadow-color);
-  }
 
-  option {
-    background-color: var(--card-bg);
-    color: var(--text-color);
-  }
+    &:focus {
+        background-color: var(--card-bg);
+        border-color: var(--primary-color);
+        color: var(--text-color);
+        box-shadow: 0 0 0 0.25rem var(--shadow-color);
+    }
+
+    option {
+        background-color: var(--card-bg);
+        color: var(--text-color);
+    }
 }
 
 .form-control::placeholder {
-  font-size: 0.9rem;
-  color: var(--text-color-secondary);
+    font-size: 0.9rem;
+    color: var(--text-color-secondary);
 }

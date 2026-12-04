@@ -15,14 +15,17 @@ from app.models.models_media import ElementMedia
 from app.services.services_media import upload_media, delete_media
 from app import db
 
-def creer_election (asso_id, data):
+
+def creer_election(asso_id, data):
     asso = Association.query.filter_by(id=asso_id).all()
     if not asso:
         return None
     if data.get("nom") is None or data.get("options") is None:
         return None
 
-    election = Election(association=asso[0], nom=data.get("nom"), options=data.get("options"), chiffree=data.get("chiffree", False))
+    election = Election(
+        association=asso[0], nom=data.get("nom"), options=data.get("options"), chiffree=data.get("chiffree", False)
+    )
     patch_election(election, data)
     db.session.add(election)
     db.session.commit()
@@ -70,14 +73,12 @@ def ajouter_photo(file, election, choix):
         delete_media(old_media)
     except (KeyError, ValueError, AttributeError, TypeError):
         pass
-    
+
     actuel_mandat = next((m for m in election.association.mandats if m.actuel), None)
     mandat_id = actuel_mandat.id if actuel_mandat else None
 
     media = upload_media(
-        os.path.join('associations', election.association.nom_dossier),
-        file=file,
-        mandat_id=mandat_id, cache=True
+        os.path.join("associations", election.association.nom_dossier), file=file, mandat_id=mandat_id, cache=True
     )
     if not media:
         return None
@@ -95,7 +96,7 @@ def supprimer_election(election):
     """
     for vote in election.votes:
         db.session.delete(vote)
-    
+
     for choix in election.options:
         im = int(choix.get("image"))
         if im:
@@ -116,6 +117,7 @@ mailBody = """
     <div>Le VP Geek BDE, Adria</div>
 </html>
 """
+
 
 def voter(choix: int, election: Election, utilisateur: Utilisateur):
     """
@@ -140,12 +142,7 @@ def voter(choix: int, election: Election, utilisateur: Utilisateur):
         )
         message = bytes(utilisateur.nom_utilisateur, encoding="utf-8")
         ciphertext = key.public_key().encrypt(
-            message,
-            padding.OAEP(
-                mgf=padding.MGF1(algorithm=hashes.SHA256()),
-                algorithm=hashes.SHA256(),
-                label=None
-            )
+            message, padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
         )
 
         vote = ElectionVote(None, election, utilisateur)
@@ -156,13 +153,10 @@ def voter(choix: int, election: Election, utilisateur: Utilisateur):
         pem = key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.TraditionalOpenSSL,
-            encryption_algorithm=serialization.NoEncryption()
+            encryption_algorithm=serialization.NoEncryption(),
         )
-        text = mailBody.format (election.nom, choix + 1, election.options[choix]["name"])
-        send_mail(
-            utilisateur.email, "Vote à l'élection", text,
-            attachement=(pem, "text", "plain", "key.pem")
-        )
+        text = mailBody.format(election.nom, choix + 1, election.options[choix]["name"])
+        send_mail(utilisateur.email, "Vote à l'élection", text, attachement=(pem, "text", "plain", "key.pem"))
 
         db.session.commit()
         return vote
