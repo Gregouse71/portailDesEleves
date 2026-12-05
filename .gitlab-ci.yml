@@ -40,6 +40,33 @@ format-backend:
     - ruff format --check --diff .
     # - ruff check .   # à activer pour le linter
 
+test-backend:
+  extends: .check
+  # Même image et même environnement conda que le Dockerfile du backend
+  image: docker.io/anaconda/miniconda:latest
+  variables:
+    # Le cache GitLab ne peut sauvegarder que des dossiers dans le projet
+    CONDA_PKGS_DIRS: ${CI_PROJECT_DIR}/.conda-pkgs
+    LANG: fr_FR.UTF-8
+    LC_ALL: fr_FR.UTF-8
+  cache:
+    key:
+      files:
+        - backend/environment.yml
+    paths:
+      - .conda-pkgs/
+  before_script:
+    # Locale fr_FR requise par models_utilisateurs et models_elections (locale.setlocale)
+    - apt-get update && apt-get install -y --no-install-recommends locales
+    - sed -i '/fr_FR.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
+    - cd backend
+    - conda tos accept
+    - conda env create --file environment.yml
+    # config.py est ignoré par git : les tests surchargent la BDD (sqlite en mémoire)
+    - cp config.example.py config.py
+  script:
+    - conda run --no-capture-output -n portail python -m pytest -v
+
 .ssh_setup:
   before_script:
     - apk add --no-cache rsync openssh-client
