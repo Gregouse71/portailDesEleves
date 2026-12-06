@@ -5,13 +5,12 @@ from zoneinfo import ZoneInfo
 
 # importer les models grace a __init__.py de models
 from app import db
+from app.extensions import redis_client
 from app.models.models_utilisateurs import Utilisateur
 from app.models.models_sondages import VoteSondage, Sondage
 from app.services.services_global import get_global_var, set_global_var
 from datetime import timedelta, datetime, timezone
 from sqlalchemy import func, or_, cast, String
-
-redis_client = redis.Redis(host="localhost", port=6379, db=0)
 
 
 # Erreur levee si l'une de ces fonctions echoue

@@ -35,7 +35,7 @@ class Config:
     ALGORITHM = "HS256"
     SECRET_KEY_MAIL = "1234"  # générée avec `openssl rand -hex 32`
 
-    RATELIMIT_STORAGE_URI = "redis://localhost:6379/0"  # "memory://"
+    RATELIMIT_STORAGE_URI = REDIS_URL  # "memory://"
     RATELIMIT_STORAGE_OPTIONS = {"socket_connect_timeout": 30}
     RATELIMIT_STRATEGY = "moving-window"  # "fixed-window"
 

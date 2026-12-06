@@ -11,6 +11,7 @@ from authlib.integrations.flask_oauth2 import AuthorizationServer, ResourceProte
 
 from yaml import safe_load
 import os
+import redis
 
 from config import Config
 
@@ -23,6 +24,8 @@ migrate = Migrate()
 login_manager = LoginManager()
 # Limiteur de requetes, pour éviter de se faire spammer
 limiter = Limiter(get_remote_address)
+# Client Redis/Valkey partagé (verrous distribués entre workers)
+redis_client = redis.Redis.from_url(Config.REDIS_URL)
 # Gestionnaire des tâches périodiques
 scheduler = APScheduler()
 # Active CORS pour toutes les routes de l'application

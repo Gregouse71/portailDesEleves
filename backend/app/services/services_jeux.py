@@ -2,9 +2,8 @@ from sqlalchemy import desc, func
 import redis
 
 from app import db
+from app.extensions import redis_client
 from app.models import JeuxPartie, Utilisateur
-
-redis_client = redis.Redis(host="localhost", port=6379, db=0)
 
 
 def leaderboard(jeu: str):
