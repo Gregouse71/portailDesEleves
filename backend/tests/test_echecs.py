@@ -7,11 +7,11 @@ from unittest.mock import patch
 _COUP_IA = chess.Move.from_uci("g8f6")
 
 # Décorateurs communs à tous les tests IA :
-#   1. os.path.exists → True  (Stockfish "trouvé")
+#   1. shutil.which   → chemin (Stockfish "trouvé" dans le PATH)
 #   2. _stockfish     → coup fictif (pas de vrai processus)
 #   3. gevent.spawn   → no-op  (pas de greenlet en arrière-plan)
 _IA_PATCHES = [
-    patch("app.services.services_echecs.os.path.exists", return_value=True),
+    patch("app.services.services_echecs.shutil.which", return_value="/usr/bin/stockfish"),
     patch("app.services.services_echecs._stockfish", return_value=_COUP_IA),
     patch("app.services.services_echecs.gevent.spawn"),
 ]

@@ -1,6 +1,81 @@
 stages:
+  - check
   - build
   - deploy
+
+#-- Vérifications (formatage, puis linters plus tard)
+# Tournent sur chaque push, toutes branches sauf prod.
+.check:
+  stage: check
+  rules:
+    - if: $CI_COMMIT_BRANCH == "prod"
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+format-frontend:
+  extends: .check
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/.npm/
+  before_script:
+    - cd frontend
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+  script:
+    - npm run format:check
+    # - npm run lint   # à activer quand ESLint sera configuré
+
+format-backend:
+  extends: .check
+  image: python:3.13-slim
+  variables:
+    RUFF_VERSION: "0.17.6"
+  before_script:
+    - pip install --no-cache-dir "ruff==${RUFF_VERSION}"
+    - cd backend
+  script:
+    - ruff format --check --diff .
+    # - ruff check .   # à activer pour le linter
+
+test-backend:
+  extends: .check
+  # Même environnement conda (environment.yml) que le Dockerfile du backend,
+  # mais avec micromamba : image plus légère et résolution plus rapide
+  image:
+    name: docker.io/mambaorg/micromamba:latest
+    docker:
+      user: root # pour apt-get (locale fr_FR)
+  # Valkey (Redis) pour les verrous distribués et le rate limiter, même image que docker-compose
+  services:
+    - name: docker.io/valkey/valkey:9.0.4-alpine
+      alias: valkey
+  variables:
+    # Le cache GitLab ne peut sauvegarder que des dossiers dans le projet
+    CONDA_PKGS_DIRS: ${CI_PROJECT_DIR}/.conda-pkgs
+    LANG: fr_FR.UTF-8
+    LC_ALL: fr_FR.UTF-8
+  cache:
+    key:
+      files:
+        - backend/environment.yml
+    paths:
+      - .conda-pkgs/
+  before_script:
+    # Locale fr_FR requise par models_utilisateurs et models_elections (locale.setlocale)
+    - apt-get update && apt-get install -y --no-install-recommends locales
+    - sed -i '/fr_FR.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
+    - cd backend
+    - micromamba create -y -n portail -f environment.yml
+    # config.py est ignoré par git : les tests surchargent la BDD (sqlite en mémoire)
+    - cp config.example.py config.py
+    # Valkey tourne dans un conteneur de service, joignable par son alias et non par localhost
+    - sed -i 's#^\(\s*REDIS_URL = \).*#\1"redis://valkey:6379/0"#' config.py
+    - grep -n "REDIS_URL = " config.py
+  script:
+    - micromamba run -n portail python -m pytest -v
 
 .ssh_setup:
   before_script:
