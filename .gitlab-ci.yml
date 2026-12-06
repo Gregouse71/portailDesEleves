@@ -42,8 +42,16 @@ format-backend:
 
 test-backend:
   extends: .check
-  # Même image et même environnement conda que le Dockerfile du backend
-  image: docker.io/anaconda/miniconda:latest
+  # Même environnement conda (environment.yml) que le Dockerfile du backend,
+  # mais avec micromamba : image plus légère et résolution plus rapide
+  image:
+    name: docker.io/mambaorg/micromamba:latest
+    docker:
+      user: root # pour apt-get (locale fr_FR)
+  # Valkey (Redis) pour les verrous distribués et le rate limiter, même image que docker-compose
+  services:
+    - name: docker.io/valkey/valkey:9.0.4-alpine
+      alias: valkey
   variables:
     # Le cache GitLab ne peut sauvegarder que des dossiers dans le projet
     CONDA_PKGS_DIRS: ${CI_PROJECT_DIR}/.conda-pkgs
@@ -60,12 +68,14 @@ test-backend:
     - apt-get update && apt-get install -y --no-install-recommends locales
     - sed -i '/fr_FR.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
     - cd backend
-    - conda tos accept
-    - conda env create --file environment.yml
+    - micromamba create -y -n portail -f environment.yml
     # config.py est ignoré par git : les tests surchargent la BDD (sqlite en mémoire)
     - cp config.example.py config.py
+    # Valkey tourne dans un conteneur de service, joignable par son alias et non par localhost
+    - sed -i 's#^\(\s*REDIS_URL = \).*#\1"redis://valkey:6379/0"#' config.py
+    - grep -n "REDIS_URL = " config.py
   script:
-    - conda run --no-capture-output -n portail python -m pytest -v
+    - micromamba run -n portail python -m pytest -v
 
 .ssh_setup:
   before_script:
