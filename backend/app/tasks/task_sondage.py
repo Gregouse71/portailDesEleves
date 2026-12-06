@@ -1,8 +1,6 @@
 from .. import scheduler
 from app.services.services_sondages import sondage_suivant
 
-# A client to connect to Redis
-
 
 @scheduler.task("cron", id="task_sondage", day="*", hour="4", timezone="Europe/Paris")
 def task_sondage():
