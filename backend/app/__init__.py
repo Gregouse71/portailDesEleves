@@ -107,8 +107,8 @@ def create_app(config: Config):
         AuthorizationCodeGrant, [OpenIDCode(require_nonce=False), CodeChallenge(required=False)]
     )
 
-    from .tasks import tasks
+    from .tasks import demarrer_scheduler
 
-    if not scheduler.running and Config.START_SCHEDULER:
-        socketio.start_background_task(scheduler.start)
+    if Config.START_SCHEDULER and not app.config.get("TESTING"):
+        demarrer_scheduler()
     return socketio, app

@@ -1,10 +1,13 @@
 # decorators.py
 # Contient les decorateurs personnalises pour s'assurer que les permissions sont respectees
 
+from contextlib import contextmanager
 from functools import wraps
 from flask import jsonify, abort
 from flask_login import current_user
+import redis
 
+from app.extensions import redis_client
 from app.services.services_login import has_permission
 from app.models.models_associations import AssociationMandat
 from app.services.services_associations import is_admin_asso
@@ -143,3 +146,18 @@ def cle_api_autorisee(f):
     """Permet l'utilisation de cette route avec une clé d'API."""
     f._allow_api_key = True
     return f
+
+
+@contextmanager
+def verrou_redis(cle: str, timeout: float = 300):
+    """Acquiert un verrou Redis non-bloquant et le relâche proprement en sortie de bloc."""
+    lock = redis_client.lock(f"lock:{cle}", timeout=timeout, blocking=False, thread_local=False)
+    acquis = lock.acquire()
+    try:
+        yield acquis
+    finally:
+        if acquis:
+            try:
+                lock.release()
+            except redis.exceptions.LockError:
+                pass

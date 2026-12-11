@@ -1,14 +1,13 @@
 from math import exp, sqrt
 import numpy as np
-import redis
 from zoneinfo import ZoneInfo
 
 # importer les models grace a __init__.py de models
 from app import db
-from app.extensions import redis_client
 from app.models.models_utilisateurs import Utilisateur
 from app.models.models_sondages import VoteSondage, Sondage
 from app.services.services_global import get_global_var, set_global_var
+from app.utils.decorators import verrou_redis
 from datetime import timedelta, datetime, timezone
 from sqlalchemy import func, or_, cast, String
 
@@ -114,27 +113,10 @@ def sondage_suivant():
     """
     Gère la concurrence pour le passage au sondage suivant.
     """
-    # The key for the distributed lock in Redis
-    lock_key = "lock:task_sondage"
-
-    # On gré un sémaphore avec pour nom lock_key, qui reste valide 300 secondes après sa création,
-    # et qui ne bloque pas le thread qui essaie de le créer :
-    # Si on essaie de l'acquérir et qu'on ne peut pas, la fonction s'arrête
-    lock = redis.lock.Lock(redis_client, lock_key, timeout=900, blocking=False)
-    if not lock.acquire():
-        print("Could not acquire lock for task_sondage, another worker is already running it.")
-        return
-
-    try:
-        print("Lock acquired for task_sondage. Running the task.")
-        with db.session.no_autoflush:
-            print("Lock acquired for task_sondage. Running the task.")
-            _sondage_suivant()
-        print("task_sondage has run successfully.")
-    finally:
-        # Always release the lock when the task is done.
-        lock.release()
-        print("Lock for task_sondage released.")
+    with verrou_redis("task_sondage", timeout=900) as acquis:
+        if acquis:
+            with db.session.no_autoflush:
+                _sondage_suivant()
 
 
 def _sondage_suivant() -> None:

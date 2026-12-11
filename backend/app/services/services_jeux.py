@@ -1,9 +1,8 @@
 from sqlalchemy import desc, func
-import redis
 
 from app import db
-from app.extensions import redis_client
 from app.models import JeuxPartie, Utilisateur
+from app.utils.decorators import verrou_redis
 
 
 def leaderboard(jeu: str):
@@ -49,14 +48,10 @@ def faire_un_coup(s: str, id: int, data: dict):
     if partie is None:
         return None
 
-    lock_key = f"lock:game:{s}:{id}"
-    lock = redis.lock.Lock(redis_client, lock_key, timeout=1, blocking=False)
-    lock_acquired = lock.acquire()
+    with verrou_redis(f"game:{s}:{id}", timeout=1) as acquis:
+        if not acquis:
+            return partie.to_dict()
 
-    if not lock_acquired:
-        return partie.to_dict()
-
-    try:
         if partie.jeu == "2048" and s == partie.jeu:
             if data.get("score") != partie.score:
                 return partie.to_dict()
@@ -70,11 +65,6 @@ def faire_un_coup(s: str, id: int, data: dict):
             db.session.add(partie)
             db.session.commit()
             return partie.to_dict()
-    finally:
-        try:
-            lock.release()
-        except redis.exceptions.LockNotOwnedError:
-            pass
 
     return None
 
