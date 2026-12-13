@@ -58,7 +58,7 @@ def test_authorize_accepte_non_baptise_si_require_baptise_false(app, db_with_use
                 "scope": "openid profile email",
             },
         )
-        assert r.status_code == 302
+        assert r.status_code == 303
         assert r.headers["Location"].startswith(f"{redirect_uri}?code=")
 
 
@@ -77,5 +77,5 @@ def test_authorize_accepte_baptise_sur_client_baptise(app, db_with_users, client
                 "scope": "openid profile email",
             },
         )
-        assert r.status_code == 302
+        assert r.status_code == 303
         assert r.headers["Location"].startswith(f"{redirect_uri}?code=")

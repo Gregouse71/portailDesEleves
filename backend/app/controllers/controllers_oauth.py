@@ -1,5 +1,5 @@
 from authlib.integrations.flask_oauth2 import current_token
-from flask import Blueprint, request, jsonify, redirect, url_for
+from flask import Blueprint, request, jsonify, redirect
 from flask_login import current_user
 from app import authorization, require_oauth
 import urllib.parse
@@ -29,11 +29,11 @@ def openid_configuration():
 
 @controllers_oauth.route("/jwks.json")
 def jwks():
-    from authlib.jose import JsonWebKey
+    from joserfc import jwk
 
     with open("oauthkey.pem", "rb") as f:
         # Assign a fixed kid to the key
-        key = JsonWebKey.import_key(f.read(), {"kty": "RSA"})
+        key = jwk.import_key(f.read(), "RSA")
 
     key_dict = key.as_dict(is_private=False)
     key_dict.update({"kid": "main-key", "use": "sig", "alg": "RS256"})
