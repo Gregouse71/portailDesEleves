@@ -488,7 +488,7 @@ def creer_defi(utilisateur, data: dict, sio=None) -> dict:
         # Si IA est blanche, elle joue le premier coup
         if blanc_id_ia is None:
             elo_h = EchecsElo.query.filter_by(utilisateur_id=utilisateur.id).first()
-            rating_ia = _rating_ia_effectif(elo_h.rating if elo_h else 500)
+            rating_ia = _rating_ia_effectif(elo_h.rating if elo_h else 1500)
             app = current_app._get_current_object()
             _spawn_stockfish(app, partie.id, partie.fen, rating_ia, sio)
 
@@ -563,7 +563,7 @@ def get_partie(partie_id: int) -> dict:
     if partie.mode == "ia":
         hum_id = _id_humain(partie)
         elo_h = EchecsElo.query.filter_by(utilisateur_id=hum_id).first()
-        rating_h = elo_h.rating if elo_h else 500
+        rating_h = elo_h.rating if elo_h else 1500
         rating_ia = _rating_ia_effectif(rating_h)
         if partie.blanc_id == hum_id:
             d["elo_blanc"] = rating_h
@@ -574,8 +574,8 @@ def get_partie(partie_id: int) -> dict:
     else:
         elo_b = EchecsElo.query.filter_by(utilisateur_id=partie.blanc_id).first() if partie.blanc_id else None
         elo_n = EchecsElo.query.filter_by(utilisateur_id=partie.noir_id).first() if partie.noir_id else None
-        d["elo_blanc"] = elo_b.rating if elo_b else 500
-        d["elo_noir"] = elo_n.rating if elo_n else 500
+        d["elo_blanc"] = elo_b.rating if elo_b else 1500
+        d["elo_noir"] = elo_n.rating if elo_n else 1500
 
     return d
 
@@ -634,6 +634,9 @@ def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dic
         raise ValueError("Coup illégal")
 
     board.push(move)
+    # Jouer un coup revient à refuser la nulle proposée par l'adversaire
+    if partie.nulle_proposee_par != utilisateur_id:
+        partie.nulle_proposee_par = None
     _sauvegarder(partie, board, move)
 
     if partie.statut in ("mat", "pat"):
@@ -692,6 +695,10 @@ def proposer_nulle(partie_id: int, utilisateur_id: int, sio=None) -> dict:
 
 def accepter_nulle(partie_id: int, utilisateur_id: int, sio=None) -> dict:
     partie = EchecsPartie.query.get_or_404(partie_id)
+    if partie.statut not in ("en_cours", "echec"):
+        raise ValueError("Partie déjà terminée")
+    if utilisateur_id not in (partie.blanc_id, partie.noir_id):
+        raise PermissionError("Tu ne participes pas à cette partie")
     if partie.nulle_proposee_par is None:
         raise ValueError("Aucune proposition de nulle")
     if partie.nulle_proposee_par == utilisateur_id:
