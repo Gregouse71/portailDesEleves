@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import { useNavigate } from "react-router-dom";
 import { Alert, Button, Container, Modal } from "react-bootstrap";
+import { useProtected } from "../../../Protected";
 import { SOCKET_BASE_URL } from "../../../api/base";
 import Leaderboard from "../../../components/elements/Leaderboard";
 import "../../../assets/styles/echecs.scss";
@@ -16,6 +17,7 @@ function Cadence({ cadence }) {
 
 export default function EchecsLobby() {
     const navigate = useNavigate();
+    const { userData } = useProtected();
 
     const socketRef = useRef(null);
 
@@ -288,6 +290,18 @@ export default function EchecsLobby() {
                                     ]}
                                     titleRow
                                 />
+
+                                {eloData.mon_elo && (
+                                    <div className="text-center mt-3">
+                                        <Button
+                                            variant="outline-secondary"
+                                            title="Mes stats"
+                                            onClick={() => navigate(`/jeux/echecs/stats/${userData.id}`)}
+                                        >
+                                            <img src="/assets/icons/stats.svg" alt="mes stats" className="theme-icon" />
+                                        </Button>
+                                    </div>
+                                )}
 
                                 {!eloData.mon_elo && (
                                     <p className="text-muted small mt-2 text-center">

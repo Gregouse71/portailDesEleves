@@ -372,7 +372,7 @@ def mettre_a_jour_elo(partie: EchecsPartie, sio=None):
         else:
             elo_humain.defaites += 1
 
-        variations[str(id_humain)] = {"avant": ancien_r, "apres": nouveau_r}
+        variations[str(id_humain)] = {"avant": ancien_r, "apres": nouveau_r, "rd": round(elo_humain.rd)}
         variations["ia"] = {"avant": rating_ia, "apres": rating_ia}
 
     else:
@@ -418,8 +418,8 @@ def mettre_a_jour_elo(partie: EchecsPartie, sio=None):
             else:
                 elo.defaites += 1
 
-        variations[str(partie.blanc_id)] = {"avant": ancien_rb, "apres": nouveau_rb}
-        variations[str(partie.noir_id)] = {"avant": ancien_rn, "apres": nouveau_rn}
+        variations[str(partie.blanc_id)] = {"avant": ancien_rb, "apres": nouveau_rb, "rd": round(elo_blanc.rd)}
+        variations[str(partie.noir_id)] = {"avant": ancien_rn, "apres": nouveau_rn, "rd": round(elo_noir.rd)}
 
     partie.elo_calcule = True
     partie.elo_variation = variations
@@ -463,6 +463,70 @@ def leaderboard_elo(utilisateur_id: int) -> dict:
         "eligible": eligible,
         "dans_top10": dans_top10,
         "nb_classes": nb_classes,
+    }
+
+
+def _rd_apres_partie(partie: EchecsPartie, utilisateur_id: int, resultat: str, rd: float, volatilite: float):
+    """
+    RD et volatilité d'un joueur après une partie, connaissant ceux d'avant.
+    Les anciennes parties n'ont pas enregistré le RD : on refait alors le calcul de Glicko-2,
+    en supposant l'adversaire humain tout juste classé et sans compter l'inactivité.
+    """
+    variations = partie.elo_variation
+    moi = variations[str(utilisateur_id)]
+    # Absent des plus vieilles parties : on le suppose alors de même niveau
+    adversaire = next((v for cle, v in variations.items() if cle != str(utilisateur_id)), moi)
+    rd_adversaire = 100 if partie.mode == "ia" else adversaire.get("rd", RD_SEUIL_CLASSEMENT)
+    score = {"victoire": 1.0, "nulle": 0.5, "defaite": 0.0}[resultat]
+    r, phi, volatilite = glicko2_update(
+        *_to_glicko2(moi["avant"], rd), volatilite, [(*_to_glicko2(adversaire["avant"], rd_adversaire), score)]
+    )
+    return moi.get("rd", max(30, _from_glicko2(r, phi)[1])), volatilite
+
+
+def stats_joueur(utilisateur_id: int) -> dict:
+    """
+    Bilan et historique ELO d'un joueur, reconstruits à partir de ses parties classées,
+    y compris celles jouées avant l'ajout de cette page.
+    L'historique ne commence que lorsque l'ELO devient assez fiable pour le classement :
+    avant, il fait de grands bonds qui ne disent rien du niveau.
+    """
+    from app.models import Utilisateur
+
+    utilisateur = Utilisateur.query.get_or_404(utilisateur_id)
+    elo = EchecsElo.query.filter_by(utilisateur_id=utilisateur_id).first()
+    parties = (
+        EchecsPartie.query.filter(
+            EchecsPartie.elo_calcule.is_(True),
+            db.or_(EchecsPartie.blanc_id == utilisateur_id, EchecsPartie.noir_id == utilisateur_id),
+        )
+        .order_by(EchecsPartie.modifie_le, EchecsPartie.id)
+        .all()
+    )
+
+    categories = ("total", "blanc", "noir", "humain", "ia")
+    bilan = {c: {"victoire": 0, "nulle": 0, "defaite": 0} for c in categories}
+    historique = []
+    rd, volatilite = RD_MAX, 0.06
+    for p in parties:
+        couleur = "blanc" if p.blanc_id == utilisateur_id else "noir"
+        resultat = "nulle" if p.gagnant is None else "victoire" if p.gagnant == couleur else "defaite"
+        for categorie in ("total", couleur, p.mode):
+            bilan[categorie][resultat] += 1
+
+        variation = (p.elo_variation or {}).get(str(utilisateur_id))
+        if not variation:
+            continue
+        rd, volatilite = _rd_apres_partie(p, utilisateur_id, resultat, rd, volatilite)
+        if historique or rd <= RD_SEUIL_CLASSEMENT:
+            historique.append({"date": p.modifie_le.isoformat() + "Z", "elo": variation["apres"]})
+
+    return {
+        "joueur": {"id": utilisateur.id, "prenom": utilisateur.prenom, "nom": utilisateur.nom},
+        "elo": elo.rating if elo else None,
+        "elo_max": max((h["elo"] for h in historique), default=None),
+        "bilan": bilan,
+        "historique": historique,
     }
 
 

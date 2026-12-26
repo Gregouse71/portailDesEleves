@@ -141,6 +141,7 @@
 }
 
 .echecs-elo-table td {
+    white-space: nowrap;
     padding: 6px 8px;
     vertical-align: middle;
     border-bottom: 1px solid var(--card-border-color);
@@ -157,6 +158,87 @@
     padding: 8px 0 0;
     border-top: 1px solid var(--card-border-color);
     color: var(--text-color);
+}
+
+/* ── Statistiques ────────────────────────────────────────────────────────────*/
+
+.echecs-tuiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+    text-align: left;
+}
+
+.echecs-tuile h5 {
+    margin-bottom: 4px;
+}
+
+.echecs-tuile span {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.echecs-lobby-container > .echecs-section {
+    text-align: left;
+}
+
+.echecs-courbe {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.echecs-courbe svg {
+    display: block;
+    touch-action: pan-y;
+}
+
+.echecs-courbe text {
+    font-size: 12px;
+    fill: var(--text-color-secondary);
+}
+
+.echecs-courbe text.echecs-courbe-dernier {
+    font-weight: 600;
+    fill: var(--text-color);
+}
+
+.echecs-courbe-grille {
+    stroke: var(--card-border-color);
+    stroke-width: 1;
+    opacity: 0.6;
+}
+
+.echecs-courbe-repere {
+    stroke: var(--text-color-secondary);
+    stroke-width: 1;
+}
+
+.echecs-courbe-ligne {
+    fill: none;
+    stroke: var(--primary-color);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.echecs-courbe-point {
+    fill: var(--primary-color);
+    stroke: var(--card-bg);
+    stroke-width: 2;
+}
+
+.echecs-courbe-bulle {
+    position: absolute;
+    transform: translateX(-50%);
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    color: var(--text-color);
+    background: var(--card-bg);
+    border: 1px solid var(--card-border-color);
+    border-radius: 6px;
+    pointer-events: none;
 }
 
 /* ── Page de partie ──────────────────────────────────────────────────────────*/

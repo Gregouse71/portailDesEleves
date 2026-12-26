@@ -10,6 +10,7 @@ from app.services.services_echecs import (
     coups_legaux,
     jouer_coup,
     leaderboard_elo,
+    stats_joueur,
     abandonner,
     proposer_nulle,
     accepter_nulle,
@@ -81,6 +82,12 @@ def put_coup(partie_id: int):
 @login_required
 def get_leaderboard():
     return jsonify(leaderboard_elo(current_user.id)), 200
+
+
+@controllers_echecs.get("/stats/<int:utilisateur_id>")
+@login_required
+def get_stats(utilisateur_id: int):
+    return jsonify(stats_joueur(utilisateur_id)), 200
 
 
 @controllers_echecs.post("/parties/<int:partie_id>/abandonner")

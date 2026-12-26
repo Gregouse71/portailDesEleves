@@ -51,6 +51,12 @@ export const jouerCoup = (id) => createApiPut(`${ECHECS_BASE_URL}/parties/${id}`
 export const getLeaderboard = createApiGet(`${ECHECS_BASE_URL}/leaderboard`);
 
 /**
+ * Récupère le bilan et l'historique Elo d'un joueur.
+ * @param {number} id - ID de l'utilisateur
+ */
+export const getStats = (id) => createApiGet(`${ECHECS_BASE_URL}/stats/${id}`)({});
+
+/**
  * Abandonne une partie d'échecs en cours.
  * @param {number} id - ID de la partie
  */

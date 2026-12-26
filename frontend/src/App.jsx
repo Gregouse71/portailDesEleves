@@ -32,6 +32,7 @@ const NouveauMDP = lazy(() => import("./pages/Auth/NouveauMDP"));
 const MDPoublie = lazy(() => import("./pages/Auth/MDPoublie"));
 const Jeux2048 = lazy(() => import("./pages/Jeux/2048"));
 const EchecsLobby = lazy(() => import("./pages/Jeux/Echecs/EchecsLobby"));
+const EchecsStats = lazy(() => import("./pages/Jeux/Echecs/EchecsStats"));
 const EchecsPartie = lazy(() => import("./pages/Jeux/Echecs/EchecsPartie"));
 const CleApi = lazy(() => import("./pages/CleApi/CleApi"));
 const PublicLayout = lazy(() => import("./layouts/PublicLayout"));
@@ -126,6 +127,7 @@ export default function App() {
                                 <Route path="jeux/*">
                                     <Route path="2048" element={<Jeux2048 />} />
                                     <Route path="echecs" element={<EchecsLobby />} />
+                                    <Route path="echecs/stats/:utilisateurId" element={<EchecsStats />} />
                                     <Route path="echecs/partie/:partieId" element={<EchecsPartie />} />
                                 </Route>
                                 <Route path="search" element={<Search />} />

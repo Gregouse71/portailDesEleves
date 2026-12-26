@@ -1,6 +1,7 @@
 import chess
 import pytest
 from flask import g
+from app import db
 from app.models.models_echecs import EchecsElo, EchecsPartie
 from app.services.services_echecs import signaler_temps_ecoule, sq_vers_idx
 from unittest.mock import patch
@@ -292,6 +293,60 @@ class TestEchecs:
         assert achille.post("/api/echecs/defis", json={"mode": "ia"}).status_code == 400
         achille.post(f"/api/echecs/parties/{partie_id}/abandonner")
         assert achille.post("/api/echecs/defis", json={"mode": "ia"}).status_code == 201
+
+
+class TestStats:
+    def test_stats(self, app, db_with_users, joueur):
+        achille, jules = joueur("23fruchard"), joueur("23imbert")
+        id_achille = achille.get("/api/login/current_user_id").json["id_utilisateur"]
+        url = f"/api/echecs/stats/{id_achille}"
+
+        vide = achille.get(url).json
+        assert (vide["elo"], vide["elo_max"], vide["historique"]) == (None, None, [])
+
+        # Une victoire avec les blancs, puis une défaite avec les noirs, puis une partie en cours
+        jules.post(f"/api/echecs/parties/{lancer_partie(achille, jules)}/abandonner")
+        achille.post(f"/api/echecs/parties/{lancer_partie(jules, achille)}/abandonner")
+        lancer_partie(achille, jules)
+
+        # Consultables par les autres élèves
+        stats = jules.get(url).json
+        assert stats["bilan"]["total"] == {"victoire": 1, "nulle": 0, "defaite": 1}
+        assert stats["bilan"]["blanc"] == {"victoire": 1, "nulle": 0, "defaite": 0}
+        assert stats["bilan"]["noir"] == {"victoire": 0, "nulle": 0, "defaite": 1}
+        assert stats["bilan"]["ia"] == {"victoire": 0, "nulle": 0, "defaite": 0}
+        assert stats["elo"] is not None
+        # ELO encore trop incertain : ni courbe ni record
+        assert (stats["elo_max"], stats["historique"]) == (None, [])
+
+    @pytest.mark.parametrize("rd_enregistre", [True, False])
+    def test_courbe_sans_les_premieres_parties(self, app, db_with_users, joueur, rd_enregistre):
+        """La courbe commence quand le joueur devient classé, même pour les parties sans RD enregistré."""
+        achille, jules = joueur("23fruchard"), joueur("23imbert")
+        id_achille = achille.get("/api/login/current_user_id").json["id_utilisateur"]
+        rds = []
+        for i in range(12):
+            perdant = jules if i % 2 else achille
+            perdant.post(f"/api/echecs/parties/{lancer_partie(achille, jules)}/abandonner")
+            rds.append(EchecsElo.query.filter_by(utilisateur_id=id_achille).first().rd)
+        nb_classees = sum(rd <= 150 for rd in rds)
+        assert 0 < nb_classees < 12
+
+        if not rd_enregistre:
+            for p in EchecsPartie.query.all():
+                p.elo_variation = {
+                    cle: {"avant": v["avant"], "apres": v["apres"]} for cle, v in p.elo_variation.items()
+                }
+            db.session.commit()
+
+        stats = achille.get(f"/api/echecs/stats/{id_achille}").json
+        ecart = abs(len(stats["historique"]) - nb_classees)
+        assert ecart == 0 if rd_enregistre else ecart <= 1  # recalcul approché
+        assert stats["historique"][-1]["elo"] == stats["elo"]
+        assert stats["elo_max"] == max(h["elo"] for h in stats["historique"])
+
+    def test_stats_utilisateur_inconnu(self, app, db_with_users, joueur):
+        assert joueur("admin").get("/api/echecs/stats/9999").status_code == 404
 
 
 class TestPendule:
