@@ -60,6 +60,7 @@ class EchecsDefi(db.Model):
     adversaire_id = db.Column(db.Integer, db.ForeignKey("utilisateurs_utilisateur.id"), nullable=True)
     mode = db.Column(db.String(10), default="humain")  # 'humain' | 'ia'
     niveau_ia = db.Column(db.Integer, default=5)  # 1 → 20
+    cadence = db.Column(db.String(10), nullable=True)  # "minutes+incrément" ex: "3+2", NULL = sans pendule
     statut = db.Column(db.String(20), default="en_attente")  # en_attente | accepte | annule
     cree_le = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
@@ -87,13 +88,22 @@ class EchecsPartie(db.Model):
     fen = db.Column(db.String(100), nullable=False, default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
 
     statut = db.Column(db.String(20), default="en_cours")
-    # en_cours | echec | mat | pat
+    # en_cours | echec | mat (partie gagnée) | pat (nulle) | annulee (premier coup jamais joué)
+    raison_fin = db.Column(db.String(20), nullable=True)
+    # abandon | temps | accord, NULL si la partie s'est terminée sur l'échiquier
 
     gagnant = db.Column(db.String(10), nullable=True)  # 'blanc' | 'noir' | NULL
     dernier_coup = db.Column(db.String(10), nullable=True)  # format UCI ex: "e2e4"
     historique_coups = db.Column(MutableList.as_mutable(db.JSON), nullable=True, default=list)
     elo_calcule = db.Column(db.Boolean, default=False)  # évite de recalculer 2 fois
     elo_variation = db.Column(db.JSON, nullable=True)
+
+    # Pendule. NULL partout si la partie est sans cadence.
+    cadence = db.Column(db.String(10), nullable=True)  # copie de celle du défi
+    temps_blanc_ms = db.Column(db.Integer, nullable=True)  # temps restant au dernier appui sur la pendule
+    temps_noir_ms = db.Column(db.Integer, nullable=True)
+    # Timestamp (ms) du dernier appui, NULL si arrêtée. Pas un DateTime : MariaDB l'arrondirait à la seconde.
+    top_ms = db.Column(db.BigInteger, nullable=True)
 
     cree_le = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     modifie_le = db.Column(
@@ -112,6 +122,8 @@ class EchecsPartie(db.Model):
             "fen": self.fen,
             "statut": self.statut,
             "gagnant": self.gagnant,
+            "raison_fin": self.raison_fin,
+            "cadence": self.cadence,
             "dernier_coup": self.dernier_coup,
             "blanc_id": self.blanc_id,
             "noir_id": self.noir_id,

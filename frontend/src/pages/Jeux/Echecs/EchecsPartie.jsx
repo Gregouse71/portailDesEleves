@@ -31,6 +31,19 @@ function uciVersIdx(uci) {
     return (8 - parseInt(uci[1])) * 8 + (uci.charCodeAt(0) - 97);
 }
 
+/** Note l'instant de réception d'un état, à partir duquel décompter les pendules. */
+const dater = (etat) => ({ ...etat, recu_a: performance.now() });
+
+function texteFin({ statut, gagnant, raison_fin }) {
+    if (statut === "annulee") return "Partie annulée : premier coup non joué à temps";
+    if (statut === "pat") {
+        if (raison_fin === "temps") return "Match nul : temps écoulé, mais matériel insuffisant pour mater";
+        return raison_fin === "accord" ? "Match nul par accord mutuel" : "Match nul";
+    }
+    const raison = { temps: " au temps", abandon: " par abandon" }[raison_fin] ?? "";
+    return gagnant === "blanc" ? `♔ Victoire des blancs${raison} !` : `♚ Victoire des noirs${raison} !`;
+}
+
 export default function EchecsPartie() {
     const { partieId } = useParams();
     const navigate = useNavigate();
@@ -61,7 +74,7 @@ export default function EchecsPartie() {
     // Chargement initial (fallback), plus de refetchInterval : la suite vient du socket
     const { data: partie, isLoading } = useQuery({
         queryKey: ["echecs-partie", partieId],
-        queryFn: () => getPartie(partieId),
+        queryFn: async () => dater(await getPartie(partieId)),
     });
 
     // ── Connexion socket ──────────────────────────────────────────────
@@ -77,7 +90,7 @@ export default function EchecsPartie() {
         });
 
         socket.on("echecs_etat", (nouvelEtat) => {
-            queryClient.setQueryData(["echecs-partie", partieId], nouvelEtat);
+            queryClient.setQueryData(["echecs-partie", partieId], dater(nouvelEtat));
             setCoupEnCours(false);
             setActionEnCours(null);
             if (nouvelEtat.statut === "mat" || nouvelEtat.statut === "pat") {
@@ -101,6 +114,20 @@ export default function EchecsPartie() {
             socket.disconnect();
         };
     }, [partieId, queryClient]);
+
+    // Quand une pendule arrive à zéro, on demande au serveur de constater la fin de la partie.
+    // S'il répond qu'il reste quelques ms, son nouvel état relance ce minuteur.
+    useEffect(() => {
+        const h = partie?.horloge;
+        const restant = h?.premier_coup_ms ?? (h?.en_marche ? h[`${h.en_marche}_ms`] : null);
+        if (restant === null || restant === undefined) return;
+        const attente = Math.max(0, restant - (performance.now() - partie.recu_a)) + 50;
+        const minuteur = setTimeout(
+            () => socketRef.current?.emit("echecs_verifier_temps", { partie_id: partieId }),
+            attente,
+        );
+        return () => clearTimeout(minuteur);
+    }, [partie, partieId]);
 
     const maCouleur = partie
         ? userData.id === partie.blanc_id
@@ -179,7 +206,7 @@ export default function EchecsPartie() {
 
     if (isLoading || !partie) return <Container className="py-5 text-center">Chargement…</Container>;
 
-    const estTerminee = partie.statut === "mat" || partie.statut === "pat";
+    const estTerminee = !["en_cours", "echec"].includes(partie.statut);
     const monTour = maCouleur === partie.trait && !estTerminee;
 
     const eloBlancAffiche = (() => {
@@ -202,154 +229,161 @@ export default function EchecsPartie() {
         return v ? v.avant : partie.elo_noir;
     })();
 
+    const badge = (couleur, elo) => (
+        <BadgeJoueur
+            key={couleur}
+            pseudo={partie[`${couleur}_pseudo`]}
+            couleur={couleur}
+            actif={partie.trait === couleur && !estTerminee}
+            elo={elo}
+            prises={partie.materiel?.[`prises_${couleur}`]}
+            avantage={(partie.materiel?.avantage ?? 0) * (couleur === "blanc" ? 1 : -1)}
+            horloge={partie.horloge}
+            recuA={partie.recu_a}
+        />
+    );
+    // Comme sur le plateau : l'adversaire en haut, moi en bas
+    const badges = [badge("noir", eloNoirAffiche), badge("blanc", eloBlancAffiche)];
+    if (maCouleur === "noir") badges.reverse();
+
     return (
         <Container className="echecs-partie">
-            <div className="d-flex flex-row justify-content-center align-items-start flex-wrap gap-4">
-                <Plateau
-                    plateau={partie.plateau}
-                    selection={selection}
-                    coupsLegaux={coupsLegaux}
-                    dernierCoup={partie.dernier_coup}
-                    maCouleur={maCouleur}
-                    onCaseClick={onCaseClick}
-                />
-                <div className="echecs-sidebar d-flex flex-column align-items-center">
-                    {/* Barre joueurs avec ELO */}
-                    <div className="echecs-joueurs-bar mb-2">
-                        <BadgeJoueur
-                            pseudo={partie.noir_pseudo}
-                            couleur="noir"
-                            actif={partie.trait === "noir" && !estTerminee}
-                            estIA={partie.mode === "ia"}
-                            elo={eloNoirAffiche}
-                            prises={partie.materiel?.prises_noir}
-                            avantage={-(partie.materiel?.avantage ?? 0)}
-                        />
-                        <span className="echecs-vs">vs</span>
-                        <BadgeJoueur
-                            pseudo={partie.blanc_pseudo}
-                            couleur="blanc"
-                            actif={partie.trait === "blanc" && !estTerminee}
-                            elo={eloBlancAffiche}
-                            prises={partie.materiel?.prises_blanc}
-                            avantage={partie.materiel?.avantage ?? 0}
-                        />
-                    </div>
+            <div className="echecs-zone">
+                <div className="echecs-zone-contenu">
+                    <Plateau
+                        plateau={partie.plateau}
+                        selection={selection}
+                        coupsLegaux={coupsLegaux}
+                        dernierCoup={partie.dernier_coup}
+                        maCouleur={maCouleur}
+                        onCaseClick={onCaseClick}
+                    />
+                    <div className="echecs-sidebar d-flex flex-column align-items-center">
+                        {/* Barre joueurs avec ELO */}
+                        <div className="echecs-joueurs-bar mb-2">
+                            {badges[0]}
+                            <span className="echecs-vs">{partie.cadence ? `⏱ ${partie.cadence}` : "vs"}</span>
+                            {badges[1]}
+                        </div>
 
-                    {/* Messages sous le plateau */}
-                    <div
-                        className="mt-2"
-                        style={{ width: "100%", maxWidth: "calc(var(--taille-case, 60px) * 8 + 22px)" }}
-                    >
-                        {partie.statut === "echec" && (
-                            <Alert variant="warning" className="py-1 px-2 mb-1 text-center small">
-                                ⚠ Échec !
-                            </Alert>
-                        )}
-                        {!monTour && !estTerminee && maCouleur && (
-                            <Alert variant="secondary" className="py-1 px-2 mb-1 text-center small">
-                                En attente du coup adverse…
-                            </Alert>
-                        )}
-                        {erreur && (
-                            <Alert variant="danger" className="py-1 px-2 mb-1 text-center small">
-                                {erreur}
-                            </Alert>
-                        )}
-                    </div>
-
-                    {maCouleur && !estTerminee && (
-                        <div className="d-flex gap-2 mt-2">
-                            <Button
-                                className="flex-fill"
-                                variant="outline-danger"
-                                size="sm"
-                                onClick={onAbandonner}
-                                disabled={actionEnCours === "abandon"}
-                            >
-                                Abandonner
-                            </Button>
-
-                            {partie.mode === "humain" && (
-                                <>
-                                    {partie.nulle_proposee_par && partie.nulle_proposee_par !== userData.id ? (
-                                        <Button
-                                            className="flex-fill"
-                                            variant="outline-success"
-                                            size="sm"
-                                            onClick={onAccepterNulle}
-                                            disabled={actionEnCours === "accepterNulle"}
-                                        >
-                                            Accepter la nulle
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            className="flex-fill"
-                                            variant="outline-secondary"
-                                            size="sm"
-                                            onClick={onProposerNulle}
-                                            disabled={
-                                                actionEnCours === "nulle" || partie.nulle_proposee_par === userData.id
-                                            }
-                                        >
-                                            {partie.nulle_proposee_par === userData.id
-                                                ? "Nulle proposée…"
-                                                : "Proposer nulle"}
-                                        </Button>
-                                    )}
-                                </>
+                        {/* Messages sous le plateau */}
+                        <div
+                            className="mt-2"
+                            style={{ width: "100%", maxWidth: "calc(var(--taille-case, 60px) * 8 + 22px)" }}
+                        >
+                            {partie.statut === "echec" && (
+                                <Alert variant="warning" className="py-1 px-2 mb-1 text-center small">
+                                    ⚠ Échec !
+                                </Alert>
+                            )}
+                            {partie.horloge?.premier_coup_ms != null && (
+                                <Alert variant="info" className="py-1 px-2 mb-1 text-center small">
+                                    Premier coup à jouer avant{" "}
+                                    <Decompte ms={partie.horloge.premier_coup_ms} recuA={partie.recu_a} enMarche />
+                                </Alert>
+                            )}
+                            {!monTour && !estTerminee && maCouleur && (
+                                <Alert variant="secondary" className="py-1 px-2 mb-1 text-center small">
+                                    En attente du coup adverse…
+                                </Alert>
+                            )}
+                            {erreur && (
+                                <Alert variant="danger" className="py-1 px-2 mb-1 text-center small">
+                                    {erreur}
+                                </Alert>
                             )}
                         </div>
-                    )}
 
-                    {/* Game over */}
-                    {estTerminee && (
-                        <div
-                            className="text-center mt-1"
-                            style={{ width: "100%", maxWidth: "calc(var(--taille-case, 52px) * 8 + 22px)" }}
-                        >
-                            <div
-                                className="py-1 px-3 mb-1"
-                                style={{
-                                    background: "rgba(var(--bs-success-rgb), 0.1)",
-                                    border: "1px solid var(--bs-success)",
-                                    borderRadius: 8,
-                                    fontSize: "1rem",
-                                }}
-                            >
-                                {partie.statut === "mat"
-                                    ? partie.gagnant === "blanc"
-                                        ? "♔ Victoire des blancs !"
-                                        : "♚ Victoire des noirs !"
-                                    : "Match nul"}
+                        {maCouleur && !estTerminee && (
+                            <div className="d-flex gap-2 mt-2">
+                                <Button
+                                    className="flex-fill"
+                                    variant="outline-danger"
+                                    size="sm"
+                                    onClick={onAbandonner}
+                                    disabled={actionEnCours === "abandon"}
+                                >
+                                    Abandonner
+                                </Button>
+
+                                {partie.mode === "humain" && (
+                                    <>
+                                        {partie.nulle_proposee_par && partie.nulle_proposee_par !== userData.id ? (
+                                            <Button
+                                                className="flex-fill"
+                                                variant="outline-success"
+                                                size="sm"
+                                                onClick={onAccepterNulle}
+                                                disabled={actionEnCours === "accepterNulle"}
+                                            >
+                                                Accepter la nulle
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                className="flex-fill"
+                                                variant="outline-secondary"
+                                                size="sm"
+                                                onClick={onProposerNulle}
+                                                disabled={
+                                                    actionEnCours === "nulle" ||
+                                                    partie.nulle_proposee_par === userData.id
+                                                }
+                                            >
+                                                {partie.nulle_proposee_par === userData.id
+                                                    ? "Nulle proposée…"
+                                                    : "Proposer nulle"}
+                                            </Button>
+                                        )}
+                                    </>
+                                )}
                             </div>
+                        )}
 
-                            {partie.elo_variation &&
-                                (() => {
-                                    const variation = partie.elo_variation[String(userData.id)];
-                                    if (!variation) return null;
-                                    const diff = variation.apres - variation.avant;
-                                    return (
-                                        <div className="mb-1" style={{ fontSize: "0.85rem" }}>
-                                            ELO : {variation.avant} → <strong>{variation.apres}</strong>
-                                            <span style={{ color: diff >= 0 ? "green" : "red", marginLeft: 4 }}>
-                                                ({diff >= 0 ? "+" : ""}
-                                                {diff})
-                                            </span>
-                                        </div>
-                                    );
-                                })()}
-                        </div>
-                    )}
+                        {/* Game over */}
+                        {estTerminee && (
+                            <div
+                                className="text-center mt-1"
+                                style={{ width: "100%", maxWidth: "calc(var(--taille-case, 52px) * 8 + 22px)" }}
+                            >
+                                <div
+                                    className="py-1 px-3 mb-1"
+                                    style={{
+                                        background: "rgba(var(--bs-success-rgb), 0.1)",
+                                        border: "1px solid var(--bs-success)",
+                                        borderRadius: 8,
+                                        fontSize: "1rem",
+                                    }}
+                                >
+                                    {texteFin(partie)}
+                                </div>
 
-                    <Button
-                        className="mt-2"
-                        size="sm"
-                        variant={estTerminee ? "primary" : "link"}
-                        onClick={() => navigate("/jeux/echecs")}
-                    >
-                        Retour au lobby
-                    </Button>
+                                {partie.elo_variation &&
+                                    (() => {
+                                        const variation = partie.elo_variation[String(userData.id)];
+                                        if (!variation) return null;
+                                        const diff = variation.apres - variation.avant;
+                                        return (
+                                            <div className="mb-1" style={{ fontSize: "0.85rem" }}>
+                                                ELO : {variation.avant} → <strong>{variation.apres}</strong>
+                                                <span style={{ color: diff >= 0 ? "green" : "red", marginLeft: 4 }}>
+                                                    ({diff >= 0 ? "+" : ""}
+                                                    {diff})
+                                                </span>
+                                            </div>
+                                        );
+                                    })()}
+                            </div>
+                        )}
+
+                        <Button
+                            className="mt-2"
+                            size="sm"
+                            variant={estTerminee ? "primary" : "link"}
+                            onClick={() => navigate("/jeux/echecs")}
+                        >
+                            Retour au lobby
+                        </Button>
+                    </div>
                 </div>
             </div>
 
@@ -394,8 +428,28 @@ function PiecesPrises({ prises = [], avantage = 0 }) {
     );
 }
 
-function BadgeJoueur({ pseudo, couleur, actif, estIA, elo, prises, avantage }) {
-    const nomAffiche = pseudo || (estIA ? "Stockfish" : "…");
+function formatTemps(ms) {
+    const secondes = Math.floor(ms / 1000);
+    const texte = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
+    // Les dixièmes ne servent que dans l'urgence
+    return ms < 10000 && ms > 0 ? `${texte}.${Math.floor((ms % 1000) / 100)}` : texte;
+}
+
+/** Temps restant, décompté localement depuis la réception du dernier état du serveur. */
+function Decompte({ ms, recuA, enMarche }) {
+    const [maintenant, setMaintenant] = useState(recuA);
+    useEffect(() => {
+        if (!enMarche) return;
+        const intervalle = setInterval(() => setMaintenant(performance.now()), 100);
+        return () => clearInterval(intervalle);
+    }, [enMarche]);
+
+    const restant = enMarche ? Math.max(0, ms - Math.max(0, maintenant - recuA)) : ms;
+    return <span className={`echecs-decompte ${restant < 20000 ? "urgent" : ""}`}>{formatTemps(restant)}</span>;
+}
+
+function BadgeJoueur({ pseudo, couleur, actif, elo, prises, avantage, horloge, recuA }) {
+    const nomAffiche = pseudo || "…";
     const isStockfish = nomAffiche === "Stockfish";
     return (
         <div className="echecs-joueur">
@@ -408,6 +462,11 @@ function BadgeJoueur({ pseudo, couleur, actif, estIA, elo, prises, avantage }) {
                 {elo !== undefined && elo !== null && <span className="echecs-elo-badge">{elo}</span>}
                 {actif && <span className="echecs-pulse" />}
             </div>
+            {horloge && (
+                <div className={`echecs-horloge ${horloge.en_marche === couleur ? "en-marche" : ""}`}>
+                    <Decompte ms={horloge[`${couleur}_ms`]} recuA={recuA} enMarche={horloge.en_marche === couleur} />
+                </div>
+            )}
             <PiecesPrises prises={prises} avantage={avantage} />
         </div>
     );

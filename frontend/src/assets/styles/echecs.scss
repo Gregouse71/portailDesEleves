@@ -72,6 +72,30 @@
     margin-bottom: 12px;
 }
 
+/* Choix de la cadence */
+.echecs-cadences {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.echecs-cadence {
+    padding: 14px 0;
+    color: var(--text-color);
+    background: transparent;
+    border: 1px solid var(--card-border-color);
+    border-radius: 6px;
+}
+
+/* « Sans pendule » sur toute la largeur */
+.echecs-cadence:first-child {
+    grid-column: 1 / -1;
+}
+
+.echecs-cadence:hover {
+    background: var(--card-hover-bg);
+}
+
 /* Cartes de défi */
 .echecs-defi-card {
     padding: 10px 12px;
@@ -144,6 +168,34 @@
     align-items: center;
 }
 
+/* Le plateau et les pendules doivent rester visibles ensemble. La colonne centrale du site étant
+   étroite, on se règle sur sa largeur et non sur celle de l'écran. */
+.echecs-zone {
+    container-type: inline-size;
+    width: 100%;
+}
+
+.echecs-zone-contenu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+@container (min-width: 600px) {
+    .echecs-zone-contenu {
+        /* 290px = panneau latéral (230) + écart + numéros des rangées */
+        --taille-case: min(calc((100cqw - 290px) / 8), calc(75vh / 8));
+        flex-wrap: nowrap;
+    }
+
+    .echecs-sidebar {
+        width: 230px;
+        flex-shrink: 0;
+    }
+}
+
 .echecs-sidebar {
     padding: 0;
     min-width: 200px;
@@ -201,6 +253,30 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
+}
+
+/* Pendules */
+.echecs-horloge {
+    padding: 2px 14px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-color-secondary);
+    border: 1px solid var(--card-border-color);
+    border-radius: 6px;
+}
+
+.echecs-horloge.en-marche {
+    color: var(--text-color);
+    background: var(--card-hover-bg);
+}
+
+/* Chiffres de largeur fixe : le temps ne tremble pas en défilant */
+.echecs-decompte {
+    font-variant-numeric: tabular-nums;
+}
+
+.echecs-horloge.en-marche .echecs-decompte.urgent {
+    color: var(--danger-color);
 }
 
 /* Pièces prises : hauteur réservée pour que la barre ne saute pas à la première prise */

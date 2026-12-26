@@ -1,11 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import { useNavigate } from "react-router-dom";
-import { Alert, Container, Button } from "react-bootstrap";
+import { Alert, Button, Container, Modal } from "react-bootstrap";
 import { SOCKET_BASE_URL } from "../../../api/base";
 import Leaderboard from "../../../components/elements/Leaderboard";
 import "../../../assets/styles/echecs.scss";
 import JeuxTemplate from "../../../components/templates/JeuxTemplate";
+
+// Doit rester cohérent avec CADENCES dans services_echecs.py
+const CADENCES = [null, "1+0", "3+2", "5+0", "10+0", "15+10", "30+0"];
+
+function Cadence({ cadence }) {
+    return <span className="echecs-elo-badge ms-2">{cadence ? `⏱ ${cadence}` : "Sans pendule"}</span>;
+}
 
 export default function EchecsLobby() {
     const navigate = useNavigate();
@@ -18,6 +25,7 @@ export default function EchecsLobby() {
     const [annulationEnCours, setAnnulationEnCours] = useState(false);
     const [acceptationEnCours, setAcceptationEnCours] = useState(null); // id du défi en cours d'acceptation
     const [erreur, setErreur] = useState(null);
+    const [choixCadence, setChoixCadence] = useState(false); // fenêtre ouverte par « Lancer un défi »
 
     useEffect(() => {
         const socket = io(`${SOCKET_BASE_URL}`, {
@@ -74,6 +82,7 @@ export default function EchecsLobby() {
 
     const creerDefi = (body) => {
         setErreur(null);
+        setChoixCadence(false);
         setCreationEnCours(true);
         socketRef.current?.emit("echecs_lobby_creer_defi", body);
     };
@@ -101,6 +110,29 @@ export default function EchecsLobby() {
             fluid
             contenu={
                 <div className="row g-4">
+                    <Modal show={choixCadence} onHide={() => setChoixCadence(false)} centered size="sm">
+                        <Modal.Header closeButton>
+                            <Modal.Title as="h5">Choisis une cadence</Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            <div className="echecs-cadences">
+                                {CADENCES.map((cadence) => (
+                                    <button
+                                        key={cadence ?? "aucune"}
+                                        type="button"
+                                        className="echecs-cadence"
+                                        onClick={() => creerDefi({ mode: "humain", cadence })}
+                                    >
+                                        {cadence ?? "Sans pendule"}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="text-muted small text-center mt-3 mb-0">
+                                Minutes par joueur + secondes ajoutées à chaque coup
+                            </p>
+                        </Modal.Body>
+                    </Modal>
+
                     {/* ── Colonne gauche : jeu ── */}
                     <div className="col-lg-6">
                         {erreur && (
@@ -118,6 +150,7 @@ export default function EchecsLobby() {
                                     <div className="d-flex align-items-center gap-2 flex-grow-1">
                                         <span className="text-muted small">
                                             Défi ouvert en attente d&apos;un adversaire…
+                                            <Cadence cadence={le_mien.cadence} />
                                         </span>
                                         <Button
                                             variant="outline-danger"
@@ -133,7 +166,7 @@ export default function EchecsLobby() {
                                         variant="primary"
                                         size="lg"
                                         disabled={creationEnCours}
-                                        onClick={() => creerDefi({ mode: "humain" })}
+                                        onClick={() => setChoixCadence(true)}
                                     >
                                         {creationEnCours ? "Envoi…" : "⚔️ Lancer un défi"}
                                     </Button>
@@ -164,6 +197,7 @@ export default function EchecsLobby() {
                                         <div>
                                             <span className={`echecs-point-couleur d-inline-block ${p.ma_couleur}`} />
                                             <strong className="ms-2">{p.adversaire_pseudo}</strong>
+                                            <Cadence cadence={p.cadence} />
                                             <small className="text-muted ms-2">
                                                 {p.mon_tour ? "À toi de jouer" : "En attente de l'adversaire"}
                                             </small>
@@ -191,6 +225,7 @@ export default function EchecsLobby() {
                                     >
                                         <span>
                                             <strong>{d.createur_pseudo}</strong> te défie !
+                                            <Cadence cadence={d.cadence} />
                                         </span>
                                         <Button
                                             variant="success"
@@ -218,6 +253,7 @@ export default function EchecsLobby() {
                                     >
                                         <div>
                                             <strong>{d.createur_pseudo}</strong>
+                                            <Cadence cadence={d.cadence} />
                                             <small className="text-muted ms-2">
                                                 {new Date(d.cree_le).toLocaleTimeString()}
                                             </small>

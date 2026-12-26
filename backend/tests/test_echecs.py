@@ -1,8 +1,8 @@
 import chess
 import pytest
 from flask import g
-from app.models.models_echecs import EchecsElo
-from app.services.services_echecs import sq_vers_idx
+from app.models.models_echecs import EchecsElo, EchecsPartie
+from app.services.services_echecs import signaler_temps_ecoule, sq_vers_idx
 from unittest.mock import patch
 
 
@@ -75,6 +75,21 @@ def jouer(blanc, noir, partie_id, coups):
         assert r.status_code == 200, (uci, r.json)
         etat = r.json
     return etat
+
+
+@pytest.fixture()
+def horloge():
+    """Horloge manuelle : horloge.avancer(secondes)."""
+
+    class Horloge:
+        ms = 1_800_000_000_000
+
+        def avancer(self, secondes):
+            self.ms += int(secondes * 1000)
+
+    h = Horloge()
+    with patch("app.services.services_echecs._maintenant_ms", side_effect=lambda: h.ms):
+        yield h
 
 
 class TestEchecs:
@@ -277,3 +292,113 @@ class TestEchecs:
         assert achille.post("/api/echecs/defis", json={"mode": "ia"}).status_code == 400
         achille.post(f"/api/echecs/parties/{partie_id}/abandonner")
         assert achille.post("/api/echecs/defis", json={"mode": "ia"}).status_code == 201
+
+
+class TestPendule:
+    def test_sans_cadence(self, app, db_with_users, joueur, horloge):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir)
+        horloge.avancer(30 * 24 * 3600)
+        etat = jouer(blanc, noir, partie_id, "e2e4")
+        assert etat["horloge"] is None
+        assert etat["statut"] == "en_cours"
+
+    def test_cadence_inconnue(self, app, db_with_users, joueur):
+        r = joueur("23fruchard").post("/api/echecs/defis", json={"mode": "humain", "cadence": "0+0"})
+        assert r.status_code == 400
+
+    def test_decompte_et_increment(self, app, db_with_users, joueur, horloge):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir, cadence="3+2")
+
+        # Les premiers coups ne coûtent rien et ne rapportent rien
+        horloge.avancer(10)
+        jouer(blanc, noir, partie_id, "e2e4")
+        horloge.avancer(10)
+        etat = jouer(blanc, noir, partie_id, "e7e5")
+        assert etat["horloge"] == {
+            "blanc_ms": 180_000,
+            "noir_ms": 180_000,
+            "en_marche": "blanc",
+            "premier_coup_ms": None,
+        }
+
+        horloge.avancer(7)
+        assert blanc.get(f"/api/echecs/parties/{partie_id}").json["horloge"]["blanc_ms"] == 173_000
+        etat = jouer(blanc, noir, partie_id, "g1f3")
+        assert etat["horloge"]["blanc_ms"] == 175_000  # - 7 s + 2 s
+        assert etat["horloge"]["noir_ms"] == 180_000
+        assert etat["horloge"]["en_marche"] == "noir"
+
+    def test_perte_au_temps(self, app, db_with_users, joueur, horloge):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir, cadence="1+0")
+        jouer(blanc, noir, partie_id, "e2e4 e7e5")
+
+        # Le coup arrive après la chute du drapeau : il n'est pas joué
+        horloge.avancer(60)
+        etat = blanc.put(f"/api/echecs/parties/{partie_id}", json={"de": 62, "vers": 45}).json
+        assert (etat["statut"], etat["gagnant"], etat["raison_fin"]) == ("mat", "noir", "temps")
+        assert etat["dernier_coup"] == "e7e5"
+        assert etat["horloge"]["blanc_ms"] == 0
+        assert etat["horloge"]["en_marche"] is None
+        assert etat["elo_variation"] is not None
+
+    def test_temps_verifie_par_le_navigateur(self, app, db_with_users, joueur, horloge):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir, cadence="1+0")
+        jouer(blanc, noir, partie_id, "e2e4 e7e5")
+
+        # Un navigateur en avance ne peut pas faire perdre quelqu'un
+        horloge.avancer(59.9)
+        assert signaler_temps_ecoule(partie_id)["statut"] == "en_cours"
+        horloge.avancer(0.1)
+        assert signaler_temps_ecoule(partie_id)["gagnant"] == "noir"
+
+    def test_temps_ecoule_materiel_insuffisant(self, app, db_with_users, joueur, horloge):
+        """Pas de victoire au temps avec un roi seul."""
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir, cadence="1+0")
+        jouer(blanc, noir, partie_id, "e2e4 e7e5")
+        EchecsPartie.query.filter_by(id=partie_id).update({"fen": "4k3/8/8/8/8/8/8/Q3K3 w - - 0 60"})
+
+        horloge.avancer(61)
+        etat = signaler_temps_ecoule(partie_id)
+        assert (etat["statut"], etat["gagnant"], etat["raison_fin"]) == ("pat", None, "temps")
+
+    def test_annulee_sans_premier_coup(self, app, db_with_users, joueur, horloge):
+        """Adversaire absent : la partie est annulée, sans effet sur l'ELO."""
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir, cadence="5+0")
+        jouer(blanc, noir, partie_id, "e2e4")
+        horloge.avancer(60)
+
+        # Ouvrir le lobby suffit à constater l'annulation
+        assert blanc.get("/api/echecs/defis").json["parties"] == []
+        etat = blanc.get(f"/api/echecs/parties/{partie_id}").json
+        assert etat["statut"] == "annulee"
+        assert etat["elo_variation"] is None
+        assert EchecsElo.query.count() == 0
+
+    def test_pendule_arretee_en_fin_de_partie(self, app, db_with_users, joueur, horloge):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir, cadence="5+0")
+        jouer(blanc, noir, partie_id, "e2e4 e7e5")
+        horloge.avancer(20)
+        noir.post(f"/api/echecs/parties/{partie_id}/abandonner")
+        horloge.avancer(1000)
+        etat = signaler_temps_ecoule(partie_id)
+        assert (etat["gagnant"], etat["raison_fin"]) == ("blanc", "abandon")
+        assert (etat["horloge"]["blanc_ms"], etat["horloge"]["noir_ms"]) == (280_000, 300_000)
+
+    def test_cohabitation_avec_et_sans_pendule(self, app, db_with_users, joueur, horloge):
+        """Une partie sans pendule n'empêche pas d'en jouer une à la pendule, mais une seule de ces dernières."""
+        achille, jules, admin = joueur("23fruchard"), joueur("23imbert"), joueur("admin")
+        lancer_partie(achille, jules)
+        defi_admin = admin.post("/api/echecs/defis", json={"mode": "humain", "cadence": "3+2"}).json["defi_id"]
+        lancer_partie(achille, jules, cadence="5+0")
+
+        assert achille.post("/api/echecs/defis", json={"mode": "humain", "cadence": "5+0"}).status_code == 400
+        assert achille.post(f"/api/echecs/defis/{defi_admin}/accepter").status_code == 400
+        assert achille.get("/api/echecs/defis").json["ouverts"][0]["bloque"] is True
+        assert [p["cadence"] for p in achille.get("/api/echecs/defis").json["parties"]] == ["5+0", None]

@@ -1,6 +1,7 @@
 import math
 import os
 import random
+import time
 import gevent
 import chess
 from datetime import datetime, timedelta, timezone
@@ -37,6 +38,144 @@ def _signaler_tour(sio, partie: EchecsPartie, utilisateur_id: int):
     if sio and partie.mode == "humain":
         adversaire_id = partie.noir_id if partie.blanc_id == utilisateur_id else partie.blanc_id
         sio.emit("echecs_lobby_maj", room=ROOM_JOUEUR(adversaire_id))
+
+
+# ── Verrous ───────────────────────────────────────────────────────────────────
+
+
+def _verrouiller(modele, id_ligne: int, joueurs=()):
+    """
+    Relit une ligne en la verrouillant jusqu'au prochain commit, pour que deux actions simultanées
+    (deux acceptations, un coup et une chute de drapeau…) se suivent au lieu de se croiser.
+    joueurs : ids à verrouiller aussi, quand l'action dépend de leurs autres parties.
+    """
+    # Transaction neuve : sinon MariaDB refuse le verrou si la ligne a changé depuis sa première lecture (erreur 1020)
+    db.session.commit()
+    if joueurs:
+        from app.models import Utilisateur
+
+        # Toujours dans le même ordre, pour que deux requêtes ne s'attendent pas mutuellement
+        db.session.query(Utilisateur.id).filter(Utilisateur.id.in_(joueurs)).order_by(
+            Utilisateur.id
+        ).with_for_update().all()
+    return modele.query.populate_existing().filter_by(id=id_ligne).with_for_update().first_or_404()
+
+
+# ── Pendule ───────────────────────────────────────────────────────────────────
+#
+# Le serveur fait foi. Rien ne tourne en tâche de fond : le temps restant se déduit du dernier
+# appui (top_ms), et la chute du drapeau est constatée par verifier_temps(), appelée à chaque
+# action, à l'ouverture du lobby, et par les navigateurs qui voient la pendule arriver à zéro.
+
+CADENCES = ("1+0", "3+2", "5+0", "10+0", "15+10", "30+0")  # minutes + incrément en secondes
+DELAI_PREMIER_COUP_MS = 60_000
+STATUTS_EN_COURS = ("en_cours", "echec")
+
+
+def _maintenant_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _lire_cadence(cadence: str) -> tuple[int, int]:
+    """ "3+2" → (180000, 2000) : temps initial et incrément en ms."""
+    minutes, increment = cadence.split("+")
+    return int(minutes) * 60_000, int(increment) * 1000
+
+
+def _trait(partie: EchecsPartie) -> str:
+    return "blanc" if partie.fen.split()[1] == "w" else "noir"
+
+
+def _premiers_coups_joues(partie: EchecsPartie) -> bool:
+    """La pendule ne démarre qu'une fois que chacun a joué son premier coup."""
+    return len(partie.historique_coups or []) >= 2
+
+
+def _temps_restants(partie: EchecsPartie) -> dict:
+    temps = {"blanc": partie.temps_blanc_ms, "noir": partie.temps_noir_ms}
+    if partie.top_ms and _premiers_coups_joues(partie):
+        trait = _trait(partie)
+        temps[trait] = max(0, temps[trait] - (_maintenant_ms() - partie.top_ms))
+    return temps
+
+
+def _delai_premier_coup(partie: EchecsPartie) -> int | None:
+    """Temps restant (ms) pour jouer son premier coup, None si la question ne se pose plus."""
+    if not partie.top_ms or _premiers_coups_joues(partie):
+        return None
+    return max(0, DELAI_PREMIER_COUP_MS - (_maintenant_ms() - partie.top_ms))
+
+
+def _horloge(partie: EchecsPartie) -> dict | None:
+    if not partie.cadence:
+        return None
+    temps = _temps_restants(partie)
+    premier_coup = _delai_premier_coup(partie)
+    return {
+        "blanc_ms": temps["blanc"],
+        "noir_ms": temps["noir"],
+        "en_marche": _trait(partie) if partie.top_ms and premier_coup is None else None,
+        "premier_coup_ms": premier_coup,
+    }
+
+
+def _appuyer_pendule(partie: EchecsPartie):
+    """Décompte le temps du joueur au trait et lui ajoute l'incrément. À appeler avant d'enregistrer son coup."""
+    if not partie.cadence:
+        return
+    if _premiers_coups_joues(partie):
+        temps = _temps_restants(partie)
+        temps[_trait(partie)] += _lire_cadence(partie.cadence)[1]
+        partie.temps_blanc_ms, partie.temps_noir_ms = temps["blanc"], temps["noir"]
+    partie.top_ms = _maintenant_ms()
+
+
+def _arreter_pendule(partie: EchecsPartie):
+    """Fige les temps restants en fin de partie."""
+    if partie.cadence:
+        temps = _temps_restants(partie)
+        partie.temps_blanc_ms, partie.temps_noir_ms = temps["blanc"], temps["noir"]
+        partie.top_ms = None
+
+
+def _temps_ecoule(partie: EchecsPartie) -> bool:
+    if partie.statut not in STATUTS_EN_COURS or not partie.top_ms:
+        return False
+    premier_coup = _delai_premier_coup(partie)
+    if premier_coup is not None:
+        return premier_coup == 0
+    return _temps_restants(partie)[_trait(partie)] == 0
+
+
+def verifier_temps(partie: EchecsPartie, sio=None) -> bool:
+    """Termine la partie si le temps du joueur au trait est écoulé. Renvoie True si la partie est finie."""
+    if _temps_ecoule(partie):
+        partie = _verrouiller(EchecsPartie, partie.id)
+        # À revérifier : un coup a pu être enregistré avant l'obtention du verrou
+        if _temps_ecoule(partie):
+            _conclure_au_temps(partie, sio)
+        else:
+            db.session.commit()  # libère le verrou
+    return partie.statut not in STATUTS_EN_COURS
+
+
+def _conclure_au_temps(partie: EchecsPartie, sio=None):
+    if not _premiers_coups_joues(partie):
+        partie.statut = "annulee"  # personne ne perd d'ELO si l'adversaire n'était pas là
+    else:
+        perdant = _trait(partie)
+        adversaire = "noir" if perdant == "blanc" else "blanc"
+        if chess.Board(partie.fen).has_insufficient_material(adversaire == "blanc"):
+            partie.statut = "pat"  # l'adversaire n'a plus de quoi mater : nulle
+        else:
+            partie.statut = "mat"
+            partie.gagnant = adversaire
+    partie.raison_fin = "temps"
+    partie.nulle_proposee_par = None
+    _arreter_pendule(partie)
+    db.session.commit()
+    mettre_a_jour_elo(partie, sio)
+    _emettre_etat(sio, partie.id)
 
 
 # ── ELO ───────────────────────────────────────────────────────────────────────
@@ -342,7 +481,7 @@ def _spawn_stockfish(app, partie_id: int, fen: str, rating_ia: int, sio=None):
         with app.app_context():
             coup_ia = _stockfish(fen, elo_cible=rating_ia)
             p = EchecsPartie.query.get(partie_id)
-            if p and p.statut in ("en_cours", "echec"):
+            if p and p.statut in STATUTS_EN_COURS:
                 b = chess.Board(p.fen)
                 b.push(coup_ia)
                 _sauvegarder(p, b, coup_ia)
@@ -441,7 +580,7 @@ def parties_en_cours(utilisateur_id: int) -> list[EchecsPartie]:
     """Parties non terminées d'un joueur, la plus récemment jouée en premier."""
     return (
         EchecsPartie.query.filter(
-            EchecsPartie.statut.in_(["en_cours", "echec"]),
+            EchecsPartie.statut.in_(STATUTS_EN_COURS),
             db.or_(EchecsPartie.blanc_id == utilisateur_id, EchecsPartie.noir_id == utilisateur_id),
         )
         .order_by(EchecsPartie.modifie_le.desc())
@@ -455,10 +594,17 @@ def _id_adversaire(partie: EchecsPartie, utilisateur_id: int) -> int | None:
 
 
 def _verifier_adversaire_libre(utilisateur_id: int, adversaire_id: int | None):
-    """Refuse une nouvelle partie s'il en reste une en cours contre le même adversaire (None pour l'IA)."""
-    if any(_id_adversaire(p, utilisateur_id) == adversaire_id for p in parties_en_cours(utilisateur_id)):
+    """Refuse une nouvelle partie sans pendule s'il en reste une contre le même adversaire (None pour l'IA)."""
+    if any(
+        not p.cadence and _id_adversaire(p, utilisateur_id) == adversaire_id for p in parties_en_cours(utilisateur_id)
+    ):
         qui = "l'IA" if adversaire_id is None else "cet adversaire"
         raise ValueError(f"Tu as déjà une partie en cours contre {qui}")
+
+
+def _joue_a_la_pendule(utilisateur_id: int) -> bool:
+    """Une seule partie à la pendule à la fois : on ne peut pas être devant deux échiquiers."""
+    return any(p.cadence and not verifier_temps(p) for p in parties_en_cours(utilisateur_id))
 
 
 def _resume_partie(partie: EchecsPartie, utilisateur_id: int) -> dict:
@@ -468,6 +614,7 @@ def _resume_partie(partie: EchecsPartie, utilisateur_id: int) -> dict:
     return {
         "id": partie.id,
         "mode": partie.mode,
+        "cadence": partie.cadence,
         "adversaire_pseudo": adversaire.nom_utilisateur if adversaire else "Stockfish",
         "ma_couleur": ma_couleur,
         "mon_tour": trait == ma_couleur,
@@ -499,8 +646,10 @@ def liste_defis(utilisateur_id: int) -> dict:
 
     mon_defi = EchecsDefi.query.filter_by(createur_id=utilisateur_id, statut="en_attente").first()
 
-    parties = parties_en_cours(utilisateur_id)
-    adversaires_occupes = {_id_adversaire(p, utilisateur_id) for p in parties}
+    parties = [p for p in parties_en_cours(utilisateur_id) if not verifier_temps(p)]
+    parties.sort(key=lambda p: p.cadence is None)  # celles à la pendule d'abord, tri stable
+    adversaires_occupes = {_id_adversaire(p, utilisateur_id) for p in parties if not p.cadence}
+    a_la_pendule = any(p.cadence for p in parties)
 
     def fmt(d):
         return {
@@ -509,8 +658,9 @@ def liste_defis(utilisateur_id: int) -> dict:
             "createur_pseudo": d.createur.nom_utilisateur,
             "adversaire_id": d.adversaire_id,
             "cree_le": d.cree_le.isoformat() + "Z",
-            # Une seule partie à la fois contre un même adversaire
-            "bloque": d.createur_id in adversaires_occupes,
+            "cadence": d.cadence,
+            # Une seule partie sans pendule par adversaire, une seule partie à la pendule en tout
+            "bloque": a_la_pendule if d.cadence else d.createur_id in adversaires_occupes,
         }
 
     return {
@@ -563,6 +713,12 @@ def creer_defi(utilisateur, data: dict, sio=None) -> dict:
 
         return {"partie_id": partie.id, "mode": "ia"}
 
+    cadence = data.get("cadence") or None
+    if cadence and cadence not in CADENCES:
+        raise ValueError("Cadence inconnue")
+    if cadence and _joue_a_la_pendule(utilisateur.id):
+        raise ValueError("Termine d'abord ta partie à la pendule")
+
     adversaire_id = None
     if data.get("pseudo_adversaire"):
         from app.models import Utilisateur
@@ -572,10 +728,11 @@ def creer_defi(utilisateur, data: dict, sio=None) -> dict:
             raise ValueError("Utilisateur introuvable")
         if cible.id == utilisateur.id:
             raise ValueError("Tu ne peux pas te défier toi-même")
-        _verifier_adversaire_libre(utilisateur.id, cible.id)
+        if not cadence:
+            _verifier_adversaire_libre(utilisateur.id, cible.id)
         adversaire_id = cible.id
 
-    defi = EchecsDefi(createur_id=utilisateur.id, adversaire_id=adversaire_id, mode="humain")
+    defi = EchecsDefi(createur_id=utilisateur.id, adversaire_id=adversaire_id, mode="humain", cadence=cadence)
     db.session.add(defi)
     db.session.commit()
     _emettre_lobby(sio)
@@ -592,19 +749,28 @@ def annuler_defi(defi_id: int, utilisateur_id: int, sio=None):
 
 
 def accepter_defi(defi_id: int, utilisateur, sio=None) -> dict:
-    # Verrou sur la ligne : deux joueurs ne peuvent pas accepter le même défi en même temps.
-    # Transaction neuve : sinon MariaDB refuse le verrou si la ligne a changé depuis sa première lecture (erreur 1020)
-    db.session.commit()
-    defi = EchecsDefi.query.populate_existing().filter_by(id=defi_id).with_for_update().first_or_404()
+    utilisateur_id = utilisateur.id
+    createur_id = EchecsDefi.query.get_or_404(defi_id).createur_id
+    # Clôt les parties tombées au temps. À faire avant le verrou, que cela libérerait
+    for joueur_id in (utilisateur_id, createur_id):
+        _joue_a_la_pendule(joueur_id)
+
+    # Ni deux acceptations du même défi, ni deux parties lancées en même temps pour un même joueur
+    defi = _verrouiller(EchecsDefi, defi_id, joueurs=(utilisateur_id, createur_id))
     if defi.statut != "en_attente":
         raise ValueError("Défi plus disponible")
-    if defi.createur_id == utilisateur.id:
+    if defi.createur_id == utilisateur_id:
         raise ValueError("Tu ne peux pas accepter ton propre défi")
-    if defi.adversaire_id and defi.adversaire_id != utilisateur.id:
+    if defi.adversaire_id and defi.adversaire_id != utilisateur_id:
         raise PermissionError("Ce défi ne t'est pas destiné")
-    _verifier_adversaire_libre(utilisateur.id, defi.createur_id)
+    if not defi.cadence:
+        _verifier_adversaire_libre(utilisateur_id, defi.createur_id)
+    elif any(p.cadence for p in parties_en_cours(utilisateur_id)):
+        raise ValueError("Termine d'abord ta partie à la pendule")
+    elif any(p.cadence for p in parties_en_cours(createur_id)):
+        raise ValueError("Ton adversaire joue déjà une partie à la pendule")
 
-    joueurs = [defi.createur_id, utilisateur.id]
+    joueurs = [defi.createur_id, utilisateur_id]
     random.shuffle(joueurs)
     blanc_id, noir_id = joueurs
 
@@ -613,7 +779,11 @@ def accepter_defi(defi_id: int, utilisateur, sio=None) -> dict:
         mode="humain",
         blanc_id=blanc_id,
         noir_id=noir_id,
+        cadence=defi.cadence,
     )
+    if defi.cadence:
+        partie.temps_blanc_ms = partie.temps_noir_ms = _lire_cadence(defi.cadence)[0]
+        partie.top_ms = _maintenant_ms()
     defi.statut = "accepte"
     db.session.add(partie)
     db.session.commit()
@@ -634,6 +804,7 @@ def get_partie(partie_id: int) -> dict:
     d["trait"] = "blanc" if board.turn == chess.WHITE else "noir"
     d["elo_variation"] = partie.elo_variation
     d["materiel"] = bilan_materiel(partie)
+    d["horloge"] = _horloge(partie)
 
     if partie.mode == "ia":
         hum_id = _id_humain(partie)
@@ -653,6 +824,12 @@ def get_partie(partie_id: int) -> dict:
         d["elo_noir"] = elo_n.rating if elo_n else 1500
 
     return d
+
+
+def signaler_temps_ecoule(partie_id: int, sio=None) -> dict:
+    """Un navigateur voit une pendule à zéro : on vérifie, et on lui renvoie l'état qui fait foi."""
+    verifier_temps(EchecsPartie.query.get_or_404(partie_id), sio)
+    return get_partie(partie_id)
 
 
 def coups_legaux(partie_id: int, case_idx: int, utilisateur_id: int) -> list:
@@ -676,10 +853,10 @@ def coups_legaux(partie_id: int, case_idx: int, utilisateur_id: int) -> list:
 def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dict:
     from flask import current_app
 
-    partie = EchecsPartie.query.get_or_404(partie_id)
+    partie = _verrouiller(EchecsPartie, partie_id)
     board = chess.Board(partie.fen)
 
-    if partie.statut not in ("en_cours", "echec"):
+    if partie.statut not in STATUTS_EN_COURS:
         raise ValueError("Partie terminée")
 
     est_blanc = partie.blanc_id == utilisateur_id
@@ -691,6 +868,9 @@ def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dic
         raise PermissionError("Pas ton tour")
     if board.turn == chess.BLACK and not est_noir:
         raise PermissionError("Pas ton tour")
+    if _temps_ecoule(partie):  # coup arrivé trop tard
+        _conclure_au_temps(partie, sio)
+        return get_partie(partie_id)
 
     from_sq = idx_vers_sq(data["de"])
     to_sq = idx_vers_sq(data["vers"])
@@ -709,6 +889,7 @@ def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dic
         raise ValueError("Coup illégal")
 
     board.push(move)
+    _appuyer_pendule(partie)
     # Jouer un coup revient à refuser la nulle proposée par l'adversaire
     if partie.nulle_proposee_par != utilisateur_id:
         partie.nulle_proposee_par = None
@@ -721,7 +902,7 @@ def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dic
         return etat
 
     # Mode IA : Stockfish répond en arrière-plan
-    if partie.mode == "ia" and partie.statut in ("en_cours", "echec"):
+    if partie.mode == "ia" and partie.statut in STATUTS_EN_COURS:
         hum_id = _id_humain(partie)
         elo_h = EchecsElo.query.filter_by(utilisateur_id=hum_id).first()
         rating_ia = _rating_ia_effectif(elo_h.rating if elo_h else 1500)
@@ -735,8 +916,10 @@ def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dic
 
 
 def abandonner(partie_id: int, utilisateur_id: int, sio=None) -> dict:
-    partie = EchecsPartie.query.get_or_404(partie_id)
-    if partie.statut not in ("en_cours", "echec"):
+    partie = _verrouiller(EchecsPartie, partie_id)
+    if _temps_ecoule(partie):
+        _conclure_au_temps(partie, sio)
+    if partie.statut not in STATUTS_EN_COURS:
         raise ValueError("Partie déjà terminée")
     est_blanc = partie.blanc_id == utilisateur_id
     est_noir = partie.noir_id == utilisateur_id
@@ -745,6 +928,8 @@ def abandonner(partie_id: int, utilisateur_id: int, sio=None) -> dict:
 
     partie.statut = "mat"
     partie.gagnant = "noir" if est_blanc else "blanc"
+    partie.raison_fin = "abandon"
+    _arreter_pendule(partie)
     db.session.commit()
     mettre_a_jour_elo(partie, sio)
     etat = get_partie(partie_id)
@@ -753,8 +938,10 @@ def abandonner(partie_id: int, utilisateur_id: int, sio=None) -> dict:
 
 
 def proposer_nulle(partie_id: int, utilisateur_id: int, sio=None) -> dict:
-    partie = EchecsPartie.query.get_or_404(partie_id)
-    if partie.statut not in ("en_cours", "echec"):
+    partie = _verrouiller(EchecsPartie, partie_id)
+    if _temps_ecoule(partie):
+        _conclure_au_temps(partie, sio)
+    if partie.statut not in STATUTS_EN_COURS:
         raise ValueError("Partie déjà terminée")
     if partie.mode == "ia":
         raise ValueError("Pas de nulle contre l'IA")
@@ -770,8 +957,10 @@ def proposer_nulle(partie_id: int, utilisateur_id: int, sio=None) -> dict:
 
 
 def accepter_nulle(partie_id: int, utilisateur_id: int, sio=None) -> dict:
-    partie = EchecsPartie.query.get_or_404(partie_id)
-    if partie.statut not in ("en_cours", "echec"):
+    partie = _verrouiller(EchecsPartie, partie_id)
+    if _temps_ecoule(partie):
+        _conclure_au_temps(partie, sio)
+    if partie.statut not in STATUTS_EN_COURS:
         raise ValueError("Partie déjà terminée")
     if utilisateur_id not in (partie.blanc_id, partie.noir_id):
         raise PermissionError("Tu ne participes pas à cette partie")
@@ -783,6 +972,8 @@ def accepter_nulle(partie_id: int, utilisateur_id: int, sio=None) -> dict:
     partie.statut = "pat"
     partie.gagnant = None
     partie.nulle_proposee_par = None
+    partie.raison_fin = "accord"
+    _arreter_pendule(partie)
     db.session.commit()
     mettre_a_jour_elo(partie, sio)
     etat = get_partie(partie_id)
@@ -829,6 +1020,8 @@ def _sauvegarder(partie, board, move):
     partie.gagnant = None
     if partie.statut == "mat":
         partie.gagnant = "noir" if board.turn == chess.WHITE else "blanc"
+    if partie.statut not in STATUTS_EN_COURS:
+        partie.top_ms = None  # le temps du dernier coup a déjà été décompté
     db.session.commit()
 
 

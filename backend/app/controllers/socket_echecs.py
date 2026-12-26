@@ -5,7 +5,7 @@ from app.extensions import socketio
 from app.services.services_echecs import (
     jouer_coup,
     coups_legaux,
-    get_partie,
+    signaler_temps_ecoule,
     abandonner,
     proposer_nulle,
     accepter_nulle,
@@ -26,7 +26,14 @@ def on_rejoindre(data):
     if not current_user.is_authenticated:
         return False
     join_room(f"echecs_{data['partie_id']}")
-    emit("echecs_etat", get_partie(data["partie_id"]))
+    emit("echecs_etat", signaler_temps_ecoule(data["partie_id"], socketio))
+
+
+@socketio.on("echecs_verifier_temps")
+def on_verifier_temps(data):
+    if not current_user.is_authenticated:
+        return False
+    emit("echecs_etat", signaler_temps_ecoule(data["partie_id"], socketio))
 
 
 @socketio.on("echecs_quitter")
