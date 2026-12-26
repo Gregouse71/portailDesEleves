@@ -236,3 +236,44 @@ class TestEchecs:
         # Le pion prend c7, puis b8 en se promouvant : aucun pion blanc n'est compté comme pris
         etat = jouer(blanc, noir, partie_id, "a6a5 d6c7 a5a4 c7b8q")
         assert etat["materiel"] == {"prises_blanc": ["n", "p", "p"], "prises_noir": [], "avantage": 13}
+
+    def test_une_seule_partie_par_adversaire(self, app, db_with_users, joueur):
+        """Plusieurs parties en parallèle, mais pas deux contre la même personne."""
+        achille, jules, admin = joueur("23fruchard"), joueur("23imbert"), joueur("admin")
+        partie_id = lancer_partie(achille, jules)
+
+        # Un défi ouvert reste possible : c'est l'adversaire déjà occupé qui ne peut pas l'accepter
+        defi_id = achille.post("/api/echecs/defis", json={"mode": "humain"}).json["defi_id"]
+        assert jules.get("/api/echecs/defis").json["ouverts"][0]["bloque"] is True
+        r = jules.post(f"/api/echecs/defis/{defi_id}/accepter")
+        assert r.status_code == 400
+        assert "déjà une partie en cours" in r.json["erreur"]
+        # Un défi ciblé est refusé dès sa création
+        r = jules.post("/api/echecs/defis", json={"mode": "humain", "pseudo_adversaire": "23fruchard"})
+        assert r.status_code == 400
+
+        # Quelqu'un d'autre peut l'accepter
+        assert admin.get("/api/echecs/defis").json["ouverts"][0]["bloque"] is False
+        assert admin.post(f"/api/echecs/defis/{defi_id}/accepter").status_code == 201
+        parties = achille.get("/api/echecs/defis").json["parties"]
+        assert {p["adversaire_pseudo"] for p in parties} == {"23imbert", "admin"}
+
+        # Une fois la partie terminée, on peut rejouer contre le même adversaire
+        jules.post(f"/api/echecs/parties/{partie_id}/abandonner")
+        lancer_partie(achille, jules)
+
+    def test_mon_tour_dans_la_liste(self, app, db_with_users, joueur):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir)
+        assert blanc.get("/api/echecs/defis").json["parties"][0]["mon_tour"] is True
+        jouer(blanc, noir, partie_id, "e2e4")
+        assert blanc.get("/api/echecs/defis").json["parties"][0]["mon_tour"] is False
+        assert noir.get("/api/echecs/defis").json["parties"][0]["mon_tour"] is True
+
+    @_apply_ia_patches
+    def test_une_seule_partie_contre_ia(self, mock_spawn, mock_sf, mock_exists, app, db_with_users, joueur):
+        achille = joueur("23fruchard")
+        partie_id = achille.post("/api/echecs/defis", json={"mode": "ia"}).json["partie_id"]
+        assert achille.post("/api/echecs/defis", json={"mode": "ia"}).status_code == 400
+        achille.post(f"/api/echecs/parties/{partie_id}/abandonner")
+        assert achille.post("/api/echecs/defis", json={"mode": "ia"}).status_code == 201

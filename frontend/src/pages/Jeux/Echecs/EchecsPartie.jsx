@@ -339,16 +339,17 @@ export default function EchecsPartie() {
                                         </div>
                                     );
                                 })()}
-
-                            <Button
-                                size="sm"
-                                variant="primary"
-                                onClick={() => navigate("/jeux/echecs", { state: { quitte_partie_id: partie.id } })}
-                            >
-                                Retour au lobby
-                            </Button>
                         </div>
                     )}
+
+                    <Button
+                        className="mt-2"
+                        size="sm"
+                        variant={estTerminee ? "primary" : "link"}
+                        onClick={() => navigate("/jeux/echecs")}
+                    >
+                        Retour au lobby
+                    </Button>
                 </div>
             </div>
 

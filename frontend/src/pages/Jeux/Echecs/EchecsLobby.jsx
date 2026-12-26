@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Container, Button } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
+import { Alert, Container, Button } from "react-bootstrap";
 import { SOCKET_BASE_URL } from "../../../api/base";
 import Leaderboard from "../../../components/elements/Leaderboard";
 import "../../../assets/styles/echecs.scss";
@@ -9,16 +9,15 @@ import JeuxTemplate from "../../../components/templates/JeuxTemplate";
 
 export default function EchecsLobby() {
     const navigate = useNavigate();
-    const location = useLocation();
 
     const socketRef = useRef(null);
-    const partieQuitteeId = useRef(location.state?.quitte_partie_id ?? null);
 
     const [defisData, setDefisData] = useState(null);
     const [eloData, setEloData] = useState(null);
     const [creationEnCours, setCreationEnCours] = useState(false);
     const [annulationEnCours, setAnnulationEnCours] = useState(false);
     const [acceptationEnCours, setAcceptationEnCours] = useState(null); // id du défi en cours d'acceptation
+    const [erreur, setErreur] = useState(null);
 
     useEffect(() => {
         const socket = io(`${SOCKET_BASE_URL}`, {
@@ -36,14 +35,6 @@ export default function EchecsLobby() {
             setAcceptationEnCours(null);
             setAnnulationEnCours(false);
             setCreationEnCours(false);
-
-            if (data.partie_id && data.partie_id !== partieQuitteeId.current) {
-                navigate(`/jeux/echecs/partie/${data.partie_id}`);
-                return;
-            }
-            if (data.partie_en_cours && data.partie_en_cours !== partieQuitteeId.current) {
-                navigate(`/jeux/echecs/partie/${data.partie_en_cours}`);
-            }
         });
 
         socket.on("echecs_leaderboard", (data) => setEloData(data));
@@ -57,12 +48,17 @@ export default function EchecsLobby() {
             if (data?.partie_id) navigate(`/jeux/echecs/partie/${data.partie_id}`);
         });
 
+        // Mon défi vient d'être accepté par quelqu'un
+        socket.on("echecs_defi_accepte", (data) => navigate(`/jeux/echecs/partie/${data.partie_id}`));
+
+        // Je viens d'accepter le défi de quelqu'un
         socket.on("echecs_defi_accepte_moi", (data) => {
             setAcceptationEnCours(null);
             if (data?.partie_id) navigate(`/jeux/echecs/partie/${data.partie_id}`);
         });
 
-        socket.on("echecs_erreur", () => {
+        socket.on("echecs_erreur", (data) => {
+            setErreur(data.erreur);
             setCreationEnCours(false);
             setAnnulationEnCours(false);
             setAcceptationEnCours(null);
@@ -77,6 +73,7 @@ export default function EchecsLobby() {
     }, [navigate]);
 
     const creerDefi = (body) => {
+        setErreur(null);
         setCreationEnCours(true);
         socketRef.current?.emit("echecs_lobby_creer_defi", body);
     };
@@ -87,13 +84,15 @@ export default function EchecsLobby() {
     };
 
     const accepterDefi = (id) => {
+        setErreur(null);
         setAcceptationEnCours(id);
         socketRef.current?.emit("echecs_lobby_accepter_defi", { defi_id: id });
     };
 
     if (!defisData) return <Container className="py-5 text-center">Chargement…</Container>;
 
-    const { ouverts, recus, le_mien } = defisData;
+    const { ouverts, recus, le_mien, parties } = defisData;
+    const partieIA = parties.find((p) => p.mode === "ia");
 
     return (
         <JeuxTemplate
@@ -104,6 +103,12 @@ export default function EchecsLobby() {
                 <div className="row g-4">
                     {/* ── Colonne gauche : jeu ── */}
                     <div className="col-lg-6">
+                        {erreur && (
+                            <Alert variant="danger" dismissible onClose={() => setErreur(null)} className="py-2">
+                                {erreur}
+                            </Alert>
+                        )}
+
                         {/* Boutons de lancement */}
                         <div className="echecs-section mb-3">
                             <h5>Jouer</h5>
@@ -139,12 +144,41 @@ export default function EchecsLobby() {
                                     variant="outline-secondary"
                                     size="lg"
                                     disabled={creationEnCours}
-                                    onClick={() => creerDefi({ mode: "ia", niveau_ia: 10 })}
+                                    onClick={() =>
+                                        partieIA
+                                            ? navigate(`/jeux/echecs/partie/${partieIA.id}`)
+                                            : creerDefi({ mode: "ia", niveau_ia: 10 })
+                                    }
                                 >
-                                    🤖 Jouer contre l&apos;IA
+                                    🤖 {partieIA ? "Reprendre contre l'IA" : "Jouer contre l'IA"}
                                 </Button>
                             </div>
                         </div>
+
+                        {/* Parties en cours */}
+                        {parties.length > 0 && (
+                            <div className="echecs-section mb-3">
+                                <h5>Mes parties en cours</h5>
+                                {parties.map((p) => (
+                                    <div key={p.id} className={`echecs-defi-card ${p.mon_tour ? "mien" : ""}`}>
+                                        <div>
+                                            <span className={`echecs-point-couleur d-inline-block ${p.ma_couleur}`} />
+                                            <strong className="ms-2">{p.adversaire_pseudo}</strong>
+                                            <small className="text-muted ms-2">
+                                                {p.mon_tour ? "À toi de jouer" : "En attente de l'adversaire"}
+                                            </small>
+                                        </div>
+                                        <Button
+                                            variant={p.mon_tour ? "primary" : "outline-secondary"}
+                                            size="sm"
+                                            onClick={() => navigate(`/jeux/echecs/partie/${p.id}`)}
+                                        >
+                                            {p.mon_tour ? "Jouer" : "Voir"}
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
                         {/* Défis reçus */}
                         {recus.length > 0 && (
@@ -161,10 +195,10 @@ export default function EchecsLobby() {
                                         <Button
                                             variant="success"
                                             size="sm"
-                                            disabled={acceptationEnCours === d.id}
+                                            disabled={acceptationEnCours === d.id || d.bloque}
                                             onClick={() => accepterDefi(d.id)}
                                         >
-                                            Accepter
+                                            {d.bloque ? "Partie déjà en cours" : "Accepter"}
                                         </Button>
                                     </div>
                                 ))}
@@ -191,10 +225,10 @@ export default function EchecsLobby() {
                                         <Button
                                             variant="primary"
                                             size="sm"
-                                            disabled={acceptationEnCours === d.id}
+                                            disabled={acceptationEnCours === d.id || d.bloque}
                                             onClick={() => accepterDefi(d.id)}
                                         >
-                                            Accepter
+                                            {d.bloque ? "Partie déjà en cours" : "Accepter"}
                                         </Button>
                                     </div>
                                 ))

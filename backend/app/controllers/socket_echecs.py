@@ -13,6 +13,7 @@ from app.services.services_echecs import (
     annuler_defi,
     accepter_defi,
     liste_defis,
+    ROOM_JOUEUR,
     leaderboard_elo,
 )
 
@@ -91,6 +92,7 @@ def on_lobby_rejoindre():
     if not current_user.is_authenticated:
         return False
     join_room("echecs_lobby")
+    join_room(ROOM_JOUEUR(current_user.id))
     emit("echecs_defis", liste_defis(current_user.id))
     emit("echecs_leaderboard", leaderboard_elo(current_user.id))
 
@@ -98,6 +100,8 @@ def on_lobby_rejoindre():
 @socketio.on("echecs_lobby_quitter")
 def on_lobby_quitter():
     leave_room("echecs_lobby")
+    if current_user.is_authenticated:
+        leave_room(ROOM_JOUEUR(current_user.id))
 
 
 @socketio.on("echecs_lobby_creer_defi")

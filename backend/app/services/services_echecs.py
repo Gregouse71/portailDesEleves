@@ -19,6 +19,7 @@ EXPIRY_DEFIS = timedelta(minutes=30)
 
 ROOM = lambda partie_id: f"echecs_{partie_id}"
 ROOM_LOBBY = "echecs_lobby"
+ROOM_JOUEUR = lambda utilisateur_id: f"echecs_joueur_{utilisateur_id}"  # un joueur présent dans le lobby
 
 
 def _emettre_etat(sio, partie_id: int):
@@ -29,6 +30,13 @@ def _emettre_etat(sio, partie_id: int):
 def _emettre_lobby(sio):
     if sio:
         sio.emit("echecs_lobby_maj", room=ROOM_LOBBY)
+
+
+def _signaler_tour(sio, partie: EchecsPartie, utilisateur_id: int):
+    """Après un coup, rafraîchit le lobby de l'adversaire s'il s'y trouve, pour lui indiquer que c'est à lui."""
+    if sio and partie.mode == "humain":
+        adversaire_id = partie.noir_id if partie.blanc_id == utilisateur_id else partie.blanc_id
+        sio.emit("echecs_lobby_maj", room=ROOM_JOUEUR(adversaire_id))
 
 
 # ── ELO ───────────────────────────────────────────────────────────────────────
@@ -429,6 +437,44 @@ def sq_vers_idx(sq: chess.Square) -> int:
 # ── Défis ─────────────────────────────────────────────────────────────────────
 
 
+def parties_en_cours(utilisateur_id: int) -> list[EchecsPartie]:
+    """Parties non terminées d'un joueur, la plus récemment jouée en premier."""
+    return (
+        EchecsPartie.query.filter(
+            EchecsPartie.statut.in_(["en_cours", "echec"]),
+            db.or_(EchecsPartie.blanc_id == utilisateur_id, EchecsPartie.noir_id == utilisateur_id),
+        )
+        .order_by(EchecsPartie.modifie_le.desc())
+        .all()
+    )
+
+
+def _id_adversaire(partie: EchecsPartie, utilisateur_id: int) -> int | None:
+    """Id de l'adversaire, None s'il s'agit de l'IA."""
+    return partie.noir_id if partie.blanc_id == utilisateur_id else partie.blanc_id
+
+
+def _verifier_adversaire_libre(utilisateur_id: int, adversaire_id: int | None):
+    """Refuse une nouvelle partie s'il en reste une en cours contre le même adversaire (None pour l'IA)."""
+    if any(_id_adversaire(p, utilisateur_id) == adversaire_id for p in parties_en_cours(utilisateur_id)):
+        qui = "l'IA" if adversaire_id is None else "cet adversaire"
+        raise ValueError(f"Tu as déjà une partie en cours contre {qui}")
+
+
+def _resume_partie(partie: EchecsPartie, utilisateur_id: int) -> dict:
+    ma_couleur = "blanc" if partie.blanc_id == utilisateur_id else "noir"
+    adversaire = partie.noir if ma_couleur == "blanc" else partie.blanc
+    trait = "blanc" if chess.Board(partie.fen).turn == chess.WHITE else "noir"
+    return {
+        "id": partie.id,
+        "mode": partie.mode,
+        "adversaire_pseudo": adversaire.nom_utilisateur if adversaire else "Stockfish",
+        "ma_couleur": ma_couleur,
+        "mon_tour": trait == ma_couleur,
+        "modifie_le": partie.modifie_le.isoformat() + "Z",
+    }
+
+
 def liste_defis(utilisateur_id: int) -> dict:
     expiry = datetime.now(timezone.utc) - EXPIRY_DEFIS
 
@@ -453,20 +499,8 @@ def liste_defis(utilisateur_id: int) -> dict:
 
     mon_defi = EchecsDefi.query.filter_by(createur_id=utilisateur_id, statut="en_attente").first()
 
-    mon_defi_accepte = (
-        EchecsDefi.query.filter_by(createur_id=utilisateur_id, statut="accepte")
-        .join(EchecsPartie, EchecsPartie.defi_id == EchecsDefi.id)
-        .filter(EchecsPartie.statut.in_(["en_cours", "echec"]))
-        .first()
-    )
-
-    partie_en_cours = EchecsPartie.query.filter(
-        EchecsPartie.statut.in_(["en_cours", "echec"]),
-        db.or_(
-            EchecsPartie.blanc_id == utilisateur_id,
-            EchecsPartie.noir_id == utilisateur_id,
-        ),
-    ).first()
+    parties = parties_en_cours(utilisateur_id)
+    adversaires_occupes = {_id_adversaire(p, utilisateur_id) for p in parties}
 
     def fmt(d):
         return {
@@ -475,23 +509,26 @@ def liste_defis(utilisateur_id: int) -> dict:
             "createur_pseudo": d.createur.nom_utilisateur,
             "adversaire_id": d.adversaire_id,
             "cree_le": d.cree_le.isoformat() + "Z",
+            # Une seule partie à la fois contre un même adversaire
+            "bloque": d.createur_id in adversaires_occupes,
         }
 
     return {
         "ouverts": [fmt(d) for d in ouverts],
         "recus": [fmt(d) for d in recus],
         "le_mien": fmt(mon_defi) if mon_defi else None,
-        "partie_id": mon_defi_accepte.partie.id if mon_defi_accepte and mon_defi_accepte.partie else None,
-        "partie_en_cours": partie_en_cours.id if partie_en_cours else None,
+        "parties": [_resume_partie(p, utilisateur_id) for p in parties],
     }
 
 
 def creer_defi(utilisateur, data: dict, sio=None) -> dict:
     from flask import current_app
 
-    EchecsDefi.query.filter_by(createur_id=utilisateur.id, statut="en_attente").update({"statut": "annule"})
-
     mode = data.get("mode", "humain")
+    if mode == "ia":
+        _verifier_adversaire_libre(utilisateur.id, None)
+
+    EchecsDefi.query.filter_by(createur_id=utilisateur.id, statut="en_attente").update({"statut": "annule"})
 
     if mode == "ia":
         # Vérifier que Stockfish est disponible avant de créer la partie
@@ -528,13 +565,14 @@ def creer_defi(utilisateur, data: dict, sio=None) -> dict:
 
     adversaire_id = None
     if data.get("pseudo_adversaire"):
-        from app.models.models_utilisateur import Utilisateur
+        from app.models import Utilisateur
 
         cible = Utilisateur.query.filter_by(nom_utilisateur=data["pseudo_adversaire"]).first()
         if not cible:
             raise ValueError("Utilisateur introuvable")
         if cible.id == utilisateur.id:
             raise ValueError("Tu ne peux pas te défier toi-même")
+        _verifier_adversaire_libre(utilisateur.id, cible.id)
         adversaire_id = cible.id
 
     defi = EchecsDefi(createur_id=utilisateur.id, adversaire_id=adversaire_id, mode="humain")
@@ -554,13 +592,17 @@ def annuler_defi(defi_id: int, utilisateur_id: int, sio=None):
 
 
 def accepter_defi(defi_id: int, utilisateur, sio=None) -> dict:
-    defi = EchecsDefi.query.get_or_404(defi_id)
+    # Verrou sur la ligne : deux joueurs ne peuvent pas accepter le même défi en même temps.
+    # Transaction neuve : sinon MariaDB refuse le verrou si la ligne a changé depuis sa première lecture (erreur 1020)
+    db.session.commit()
+    defi = EchecsDefi.query.populate_existing().filter_by(id=defi_id).with_for_update().first_or_404()
     if defi.statut != "en_attente":
         raise ValueError("Défi plus disponible")
     if defi.createur_id == utilisateur.id:
         raise ValueError("Tu ne peux pas accepter ton propre défi")
     if defi.adversaire_id and defi.adversaire_id != utilisateur.id:
         raise PermissionError("Ce défi ne t'est pas destiné")
+    _verifier_adversaire_libre(utilisateur.id, defi.createur_id)
 
     joueurs = [defi.createur_id, utilisateur.id]
     random.shuffle(joueurs)
@@ -577,7 +619,7 @@ def accepter_defi(defi_id: int, utilisateur, sio=None) -> dict:
     db.session.commit()
     _emettre_lobby(sio)
     if sio:
-        sio.emit("echecs_defi_accepte", {"partie_id": partie.id}, room=ROOM_LOBBY)
+        sio.emit("echecs_defi_accepte", {"partie_id": partie.id}, room=ROOM_JOUEUR(defi.createur_id))
     return {"partie_id": partie.id}
 
 
@@ -688,6 +730,7 @@ def jouer_coup(partie_id: int, utilisateur_id: int, data: dict, sio=None) -> dic
 
     etat = get_partie(partie_id)
     _emettre_etat(sio, partie_id)
+    _signaler_tour(sio, partie, utilisateur_id)
     return etat
 
 
