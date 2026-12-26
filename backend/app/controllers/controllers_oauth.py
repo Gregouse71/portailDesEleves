@@ -1,10 +1,19 @@
 from authlib.integrations.flask_oauth2 import current_token
-from flask import Blueprint, request, jsonify, redirect
+from authlib.oauth2 import AuthorizationSession as _AuthorizationSession
+from flask import Blueprint, request, jsonify, redirect, session
 from flask_login import current_user
 from app import authorization, require_oauth
 import urllib.parse
 
 controllers_oauth = Blueprint("controllers_oauth", __name__)
+
+
+class AuthorizationSession(_AuthorizationSession):
+    def get_interaction_time(self, request, interaction):
+        return None
+
+    def is_consent_needed(self, request):
+        return False
 
 
 @controllers_oauth.route("/.well-known/openid-configuration")
@@ -52,7 +61,7 @@ def authorize():
     try:
         # Authlib 1.x: Validate the request and get the grant object.
         # This will raise an error if client_id or redirect_uri is invalid.
-        grant = authorization.get_consent_grant(end_user=current_user)
+        grant = authorization.get_consent_grant(session=AuthorizationSession(current_user, session))
 
         if (grant.client.client_metadata or {}).get("require_baptise") is not False and not getattr(
             current_user, "est_baptise", False

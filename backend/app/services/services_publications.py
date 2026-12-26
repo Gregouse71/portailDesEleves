@@ -110,7 +110,7 @@ def add_publication(
     """
     Ajoute une publication à l'association
     """
-    association = Association.query.get(association.id)
+    association = db.session.get(Association, association.id)
     if association:
         publication = Publication(
             association=association,
@@ -134,7 +134,7 @@ def add_publication(
 
 
 def add_content_to_publication(publication_id: int, fichier_joint_file, miniature_file):
-    publication = Publication.query.get(publication_id)
+    publication = db.session.get(Publication, publication_id)
     if not publication:
         raise ValueError("Publication introuvable")
 
@@ -216,7 +216,7 @@ def modify_publication(
     """
     Modifie une publication de l'association
     """
-    publication = Publication.query.get(publication.id)
+    publication = db.session.get(Publication, publication.id)
     if publication:
         publication.titre = titre
         publication.contenu = contenu
@@ -248,7 +248,7 @@ def modify_comment(commentaire: Commentaire, contenu: str):
     """
     Modifie le commentaire
     """
-    commentaire = Commentaire.query.get(commentaire.id)
+    commentaire = db.session.get(Commentaire, commentaire.id)
     if commentaire:
         commentaire.contenu = contenu
         db.session.commit()
@@ -260,7 +260,7 @@ def remove_publication(publication: Publication):
     """
     Retire une publication de l'association
     """
-    publication = Publication.query.get(publication.id)
+    publication = db.session.get(Publication, publication.id)
     if publication:
         _delete_publication_files(publication)
         db.session.delete(publication)
@@ -273,9 +273,9 @@ def add_like(publication: Publication, utilisateur: Utilisateur):
     """
     Ajoute un like à la publication
     """
-    publication = Publication.query.get(publication.id)
+    publication = db.session.get(Publication, publication.id)
     if publication:
-        utilisateur = Utilisateur.query.get(utilisateur.id)
+        utilisateur = db.session.get(Utilisateur, utilisateur.id)
         if utilisateur:
             likes = publication.likes
             if utilisateur.id not in likes:
@@ -293,9 +293,9 @@ def remove_like(publication: Publication, utilisateur: Utilisateur):
     """
     Retire un like de la publication
     """
-    publication = Publication.query.get(publication.id)
+    publication = db.session.get(Publication, publication.id)
     if publication:
-        utilisateur = Utilisateur.query.get(utilisateur.id)
+        utilisateur = db.session.get(Utilisateur, utilisateur.id)
         if utilisateur:
             likes = publication.likes
             if utilisateur.id in likes:
@@ -314,9 +314,9 @@ def modify_like_post(publication: Publication, utilisateur: Utilisateur):
     Rajoute un like sur la publication s'il n'est pas déjà présent
     Retire ce like sinon
     """
-    publication = Publication.query.get(publication.id)
+    publication = db.session.get(Publication, publication.id)
     if publication:
-        utilisateur = Utilisateur.query.get(utilisateur.id)
+        utilisateur = db.session.get(Utilisateur, utilisateur.id)
         if utilisateur:
             likes = publication.likes
             if utilisateur.id in likes:
@@ -340,9 +340,9 @@ def modify_like_comment(commentaire: Commentaire, utilisateur: Utilisateur):
     Rajoute un like sur le commentaire s'il n'est pas déjà présent
     Retire ce like sinon
     """
-    commentaire = Commentaire.query.get(commentaire.id)
+    commentaire = db.session.get(Commentaire, commentaire.id)
     if commentaire:
-        utilisateur = Utilisateur.query.get(utilisateur.id)
+        utilisateur = db.session.get(Utilisateur, utilisateur.id)
         if utilisateur:
             likes = commentaire.likes
             if utilisateur.id in likes:
@@ -362,9 +362,9 @@ def add_comment(publication: Publication, auteur: Utilisateur, contenu: str):
     """
     Ajoute un commentaire à la publication
     """
-    publication = Publication.query.get(publication.id)
+    publication = db.session.get(Publication, publication.id)
     if publication:
-        auteur = Utilisateur.query.get(auteur.id)
+        auteur = db.session.get(Utilisateur, auteur.id)
         if auteur:
             if publication.is_commentable:
                 new_comment = Commentaire(
@@ -385,7 +385,7 @@ def remove_comment(commentaire: Commentaire):
     """
     Retire un commentaire de la publication
     """
-    commentaire = Commentaire.query.get(commentaire.id)
+    commentaire = db.session.get(Commentaire, commentaire.id)
     if commentaire:
         db.session.delete(commentaire)
         db.session.commit()
@@ -397,9 +397,9 @@ def add_like_to_comment(utilisateur: Utilisateur, commentaire: Commentaire):
     """
     Ajoute un like à un commentaire
     """
-    commentaire = Commentaire.query.get(commentaire.id)
+    commentaire = db.session.get(Commentaire, commentaire.id)
     if commentaire:
-        utilisateur = Utilisateur.query.get(utilisateur.id)
+        utilisateur = db.session.get(Utilisateur, utilisateur.id)
         if utilisateur:
             likes = commentaire.likes
             if utilisateur.id not in likes:
@@ -417,9 +417,9 @@ def remove_like_from_comment(utilisateur: Utilisateur, commentaire: Commentaire)
     """
     Retire un like d'un commentaire
     """
-    commentaire = Commentaire.query.get(commentaire.id)
+    commentaire = db.session.get(Commentaire, commentaire.id)
     if commentaire:
-        utilisateur = Utilisateur.query.get(utilisateur.id)
+        utilisateur = db.session.get(Utilisateur, utilisateur.id)
         if utilisateur:
             likes = commentaire.likes
             if utilisateur.id in likes:

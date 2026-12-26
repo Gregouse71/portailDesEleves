@@ -58,7 +58,7 @@ def add_mandat(association: Association, nom: str, position: int):
     Crée un nouveau mandat pour l'association.
     Copie physiquement le logo et la bannière du dernier mandat (par position) s'il existe.
     """
-    association = Association.query.get(association.id)
+    association = db.session.get(Association, association.id)
     if association:
         mandat = AssociationMandat(association, nom, position)
 
@@ -214,7 +214,7 @@ def update_member(mandat: AssociationMandat, utilisateur: Utilisateur, role: str
 
 
 def get_asso_media(asso_id):
-    asso = Association.query.get(asso_id)
+    asso = db.session.get(Association, asso_id)
     if not asso:
         return []
 

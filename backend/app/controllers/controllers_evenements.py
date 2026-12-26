@@ -26,7 +26,7 @@ def get_events_par_asso(id: int):
     """
     Renvoie la liste des evenements de l'association, ordonnés par date
     """
-    asso = Association.query.get(id)
+    asso = db.session.get(Association, id)
     if not asso or (asso.a_cacher_aux_nouveaux and not (current_user.est_baptise or current_user.est_superutilisateur)):
         return jsonify({"error": "Association non trouvée"}), 404
 
@@ -52,11 +52,11 @@ def get_election_by_id(id: int):
     Renvoie l'election qui a pour id *id*
     """
 
-    event = Evenement.query.get(id)
+    event = db.session.get(Evenement, id)
     if not event:
         return jsonify({"message": ""}), 400
 
-    asso = Association.query.get(event.id_association)
+    asso = db.session.get(Association, event.id_association)
     if asso and asso.a_cacher_aux_nouveaux and not (current_user.est_baptise or current_user.est_superutilisateur):
         return jsonify({"message": ""}), 400
 
@@ -114,7 +114,7 @@ def route_modifier_evenement(association_id: int, id_evenement: int):
     Modifie un événement existant dans la BDD.
     """
     try:
-        evenement = Evenement.query.get(id_evenement)
+        evenement = db.session.get(Evenement, id_evenement)
         if not evenement:
             return jsonify({"message": "Événement non trouvé"}), 404
         data = request.json
@@ -144,7 +144,7 @@ def route_modifier_evenement(association_id: int, id_evenement: int):
 @login_required
 @est_membre_de_asso
 def route_toggle_visibility(association_id, evenement_id):
-    evenement = Evenement.query.get(evenement_id)
+    evenement = db.session.get(Evenement, evenement_id)
     if not evenement:
         return jsonify({"message": "Événement non trouvé"}), 404
     change_event_visibility(evenement)
@@ -157,7 +157,7 @@ def route_toggle_visibility(association_id, evenement_id):
 @login_required
 @est_membre_de_asso
 def route_supprimer_evenement(association_id, evenement_id):
-    evenement = Evenement.query.get(evenement_id)
+    evenement = db.session.get(Evenement, evenement_id)
     if not evenement:
         return jsonify({"message": "Événement non trouvé"}), 404
     supprimer_evenement(evenement)
@@ -170,7 +170,7 @@ def route_supprimer_evenement(association_id, evenement_id):
 def route_annuler_evenement(association_id, evenement_id):
     data = request.json
     date = data.get("date")
-    evenement = Evenement.query.get(evenement_id)
+    evenement = db.session.get(Evenement, evenement_id)
     if not evenement:
         return jsonify({"message": "Événement non trouvé"}), 404
     if not evenement.evenement_periodique:

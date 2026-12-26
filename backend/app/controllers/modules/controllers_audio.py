@@ -4,6 +4,7 @@ from werkzeug.utils import secure_filename
 import os
 from datetime import datetime, timezone
 
+from app import db
 from app.services.modules.services_audio import (
     get_albums_for_association,
     add_album,
@@ -34,7 +35,7 @@ def allowed_file(filename):
 @login_required
 def get_album_by_id(id):
     """Gets all albums and their nested songs for an association."""
-    album = AssoAlbum.query.get(id)
+    album = db.session.get(AssoAlbum, id)
     if not album:
         return jsonify({"message": "Association not found"}), 404
 

@@ -3,6 +3,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import desc, or_, and_
 from datetime import datetime, timezone
 
+from app import db
 from app.models import Publication, Association, Commentaire
 from app.utils.decorators import est_membre_de_asso
 from app.services.services_publications import (
@@ -44,7 +45,7 @@ def route_obtenir_publications_asso(association_id: int):
     """
     Renvoie la liste des id des posts d'une asso
     """
-    asso = Association.query.get(association_id)
+    asso = db.session.get(Association, association_id)
     if not asso or asso.a_cacher_aux_nouveaux and not (current_user.est_baptise or current_user.est_superutilisateur):
         return jsonify({"error": "Association non trouvée"}), 404
 
@@ -92,13 +93,13 @@ def route_obtenir_publication(post_id: int):
     Avec les commentaires
     """
     # try:
-    publication_for_id = Publication.query.get(post_id)
+    publication_for_id = db.session.get(Publication, post_id)
     if not publication_for_id:
         return jsonify({"error": "Publication non trouvée"}), 404
 
     association_id = publication_for_id.id_association
 
-    asso = Association.query.get(association_id)
+    asso = db.session.get(Association, association_id)
     if asso and asso.a_cacher_aux_nouveaux and not (current_user.est_baptise or current_user.est_superutilisateur):
         return jsonify({"error": "Publication non trouvée"}), 404
 
@@ -190,7 +191,7 @@ def route_creer_publication(association_id: int):
     Ajoute une nouvelle publication dans la BDD.
     """
     try:
-        asso = Association.query.get(association_id)
+        asso = db.session.get(Association, association_id)
         if asso:
             data = request.json
             date_pub_str = data.get("date_publication")
@@ -226,7 +227,7 @@ def route_supprimer_publication(association_id, publication_id):
     Supprime la publication
     Ainsi que toutes les commentaires associés
     """
-    publication = Publication.query.get(publication_id)
+    publication = db.session.get(Publication, publication_id)
     if not publication:
         return jsonify({"message": "publication non trouvé"}), 404
     if publication.a_cacher_aux_nouveaux and (not current_user.est_baptise) and not current_user.est_superutilisateur:
@@ -242,7 +243,7 @@ def route_supprimer_commentaire(comment_id):
     """
     Supprime le commentaire
     """
-    commentaire = Commentaire.query.get(comment_id)
+    commentaire = db.session.get(Commentaire, comment_id)
     if not commentaire:
         return jsonify({"message": "commentaire non trouvé"}), 404
     publication = commentaire.publication
@@ -273,7 +274,7 @@ def route_modifier_publication(association_id, publication_id):
     Modifie la publication
     Les commentaires associés sont inchangés
     """
-    publication = Publication.query.get(publication_id)
+    publication = db.session.get(Publication, publication_id)
     if publication:
         data = request.json
         if (
@@ -316,7 +317,7 @@ def route_modifier_likes_post(post_id: int):
     Rajoute ou retire un like sur la publication.
     """
     try:
-        post = Publication.query.get(post_id)
+        post = db.session.get(Publication, post_id)
         if post:
             if post.a_cacher_aux_nouveaux and (not current_user.est_baptise):
                 # Les non baptisés n'ont pas le droit de liker les posts cachés
@@ -336,7 +337,7 @@ def route_modifier_likes_comment(comment_id: int):
     Rajoute ou retire un like sur le commentaire.
     """
     try:
-        comment = Commentaire.query.get(comment_id)
+        comment = db.session.get(Commentaire, comment_id)
         if comment:
             if comment.publication.a_cacher_aux_nouveaux and (not current_user.est_baptise):
                 # Les non baptisés n'ont pas le droit de liker les posts de commentaires cachés
@@ -356,7 +357,7 @@ def route_creer_commentaire(post_id: int):
     Ajoute un nouveau commentaire à la publication.
     """
     try:
-        post = Publication.query.get(post_id)
+        post = db.session.get(Publication, post_id)
         if post:
             data = request.json
             if post.a_cacher_aux_nouveaux and (not current_user.est_baptise):
@@ -376,7 +377,7 @@ def route_modifier_commentaire(comment_id):
     """
     Modifie le commentaire
     """
-    commentaire = Commentaire.query.get(comment_id)
+    commentaire = db.session.get(Commentaire, comment_id)
     if commentaire:
         data = request.json
         if commentaire.id_auteur == current_user.id:

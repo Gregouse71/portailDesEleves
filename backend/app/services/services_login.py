@@ -177,7 +177,7 @@ def set_password_admin(user_id: int, password: str) -> bool:
     """
     Définit directement un mot de passe pour un utilisateur en tant qu'administrateur
     """
-    user = Utilisateur.query.get(user_id)
+    user = db.session.get(Utilisateur, user_id)
     if not user:
         return False
     user.mot_de_passe = ph.hash(password)

@@ -40,8 +40,8 @@ def encaisser_octo(asso: str):
     Quand on consomme
     """
     data = request.json
-    utilisateur = Utilisateur.query.get(data["id_utilisateur"])
-    conso = ConsoSoifguard.query.get(data["id_conso"])
+    utilisateur = db.session.get(Utilisateur, data["id_utilisateur"])
+    conso = db.session.get(ConsoSoifguard, data["id_conso"])
     if not utilisateur or not conso:
         return jsonify({"message": "Utilisateur ou conso introuvable"}), 404
 
@@ -66,7 +66,7 @@ def crediter_octo(asso: str):
         somme = float(somme)
     except ValueError:
         abort(400)
-    utilisateur = Utilisateur.query.get(data["id_utilisateur"])
+    utilisateur = db.session.get(Utilisateur, data["id_utilisateur"])
     if not utilisateur:
         return jsonify({"success": False, "message": "Utilisateur introuvable"}), 404
 
@@ -105,7 +105,7 @@ def delete_conso(id: int):
     """
     Supprime une consommation
     """
-    conso = ConsoSoifguard.query.get(id)
+    conso = db.session.get(ConsoSoifguard, id)
     if not conso:
         return jsonify({"success": False, "message": "Conso introuvable"}), 404
     return jsonify(supprimer_conso(conso))
@@ -119,7 +119,7 @@ def put_conso(id: int):
     Modifie une conso
     """
     data = request.json
-    conso = ConsoSoifguard.query.get(id)
+    conso = db.session.get(ConsoSoifguard, id)
     if not conso:
         return jsonify({"success": False, "message": "Conso introuvable"}), 404
 
@@ -217,7 +217,7 @@ def delete_permission(id):
     """
     Supprime la permission
     """
-    perm = Permission.query.get(id)
+    perm = db.session.get(Permission, id)
     if not perm:
         abort(404)
     if not (
@@ -244,7 +244,7 @@ def update_permissions():
 
     if user_id is None or permission is None:
         return jsonify({"message": "user_id et permissions requis"}), 400
-    user = Utilisateur.query.get(user_id)
+    user = db.session.get(Utilisateur, user_id)
 
     if not user:
         return jsonify({"message": "L'utilisateur n'existe pas"}), 400

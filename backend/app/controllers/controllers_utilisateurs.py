@@ -127,7 +127,7 @@ def obtenir_infos_profil(user_id: int):
     """
     Fournit les informations affichees sur le profil d'un utilisateur
     """
-    utilisateur = Utilisateur.query.get(user_id)
+    utilisateur = db.session.get(Utilisateur, user_id)
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
     else:
@@ -140,7 +140,7 @@ def assos_utilisateur(user_id: int):
     """
     Renvoie les assos de l'utilisateur, avec leurs noms et le rôle dans l'asso
     """
-    utilisateur = Utilisateur.query.get(user_id)
+    utilisateur = db.session.get(Utilisateur, user_id)
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
@@ -187,7 +187,7 @@ def questions_reponses(user_id: int):
     """
     Renvoie ou modifie les réponses au questions du portail
     """
-    utilisateur = Utilisateur.query.get(user_id)
+    utilisateur = db.session.get(Utilisateur, user_id)
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
@@ -213,7 +213,7 @@ def set_user_infos(user_id: int):
     """
     Modifie les infos de la page d'un utilisateur
     """
-    utilisateur = Utilisateur.query.get(user_id)
+    utilisateur = db.session.get(Utilisateur, user_id)
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
@@ -277,7 +277,7 @@ def delete_content_user(media_id):
     """
     Supprime un contenu (photo) pour un utilisateur.
     """
-    media = ElementMedia.query.get(media_id)
+    media = db.session.get(ElementMedia, media_id)
     if media is None:
         return jsonify({"message": "Media non trouvé"}), 404
 
@@ -303,7 +303,7 @@ def rename_content_user(media_id):
     """
     Renomme un contenu (photo ou vidéo) pour un utilisateur.
     """
-    media = ElementMedia.query.get(media_id)
+    media = db.session.get(ElementMedia, media_id)
     if media is None:
         return jsonify({"message": "Media non trouvé"}), 404
 
@@ -330,7 +330,7 @@ def modifier_photo_utilisateur(user_id: int, new_id: int):
     """
     Modifie la photo de profil d'un utilisateur.
     """
-    utilisateur = Utilisateur.query.get(user_id)
+    utilisateur = db.session.get(Utilisateur, user_id)
     if not utilisateur:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
@@ -366,7 +366,7 @@ def route_supprimer_co(co_id: int):
     Supprime un co de l'utilisateur connecte et de son co
     """
     utilisateur = current_user
-    co = Utilisateur.query.get(co_id)
+    co = db.session.get(Utilisateur, co_id)
     if not co:
         return jsonify({"message": "Co non trouvé"}), 404
     try:
@@ -382,7 +382,7 @@ def route_ajouter_co(new_co_id: int):
     """
     Cree un lien de colocation entre deux utilisateurs en modifiant leurs attributs.
     """
-    co = Utilisateur.query.get(new_co_id)
+    co = db.session.get(Utilisateur, new_co_id)
     if not co:
         return jsonify({"message": "Utilisateur Co non trouve"}), 404
     try:
@@ -403,7 +403,7 @@ def route_changer_co():
     user_id = int(data.get("user_id"))
     co_ids = data.get("co_ids")
 
-    user = Utilisateur.query.get(user_id)
+    user = db.session.get(Utilisateur, user_id)
     if not user:
         return jsonify({"message": "Utilisateur non trouvé"}), 404
 
@@ -411,7 +411,7 @@ def route_changer_co():
         return jsonify({"message": "Action non autorisée"}), 403
 
     if co_ids:
-        cos = [Utilisateur.query.get(co_id) for co_id in co_ids]
+        cos = [db.session.get(Utilisateur, co_id) for co_id in co_ids]
         if None in cos:
             return jsonify({"message": "Un ou plusieurs cos n'ont pas été trouvés"}), 404
         changer_co(user, cos)
@@ -440,14 +440,14 @@ def route_selectionner_fillots():
     if not user_id or fillots_id_list is None:
         return jsonify({"message": "user_id et fillots_ids requis"}), 400
 
-    marrain = Utilisateur.query.get(user_id)
+    marrain = db.session.get(Utilisateur, user_id)
     if not marrain:
         return jsonify({"message": "Utilisateur (marrain) non trouvé"}), 404
 
     if not isinstance(fillots_id_list, list) or not all(isinstance(i, int) for i in fillots_id_list):
         return jsonify({"message": "La liste d'IDs de fillots est invalide"}), 400
 
-    fillots_list = [Utilisateur.query.get(id_fillot) for id_fillot in fillots_id_list]
+    fillots_list = [db.session.get(Utilisateur, id_fillot) for id_fillot in fillots_id_list]
 
     if None in fillots_list:
         return jsonify({"message": "Un ou plusieurs IDs de fillots sont invalides"}), 404
@@ -477,14 +477,14 @@ def route_selectionner_marrains():
     if not user_id or marrains_id_list is None:
         return jsonify({"message": "user_id et marrains_id requis"}), 400
 
-    fillot = Utilisateur.query.get(user_id)
+    fillot = db.session.get(Utilisateur, user_id)
     if not fillot:
         return jsonify({"message": "Utilisateur (fillot) non trouvé"}), 404
 
     if not isinstance(marrains_id_list, list) or not all(isinstance(i, int) for i in marrains_id_list):
         return jsonify({"message": "La liste d'IDs de marrains est invalide"}), 400
 
-    marrains_list = [Utilisateur.query.get(id_marrain) for id_marrain in marrains_id_list]
+    marrains_list = [db.session.get(Utilisateur, id_marrain) for id_marrain in marrains_id_list]
 
     if None in marrains_list:
         return jsonify({"message": "Un ou plusieurs IDs de fillots sont invalides"}), 404

@@ -141,7 +141,7 @@ def set_cotisation_asso(utilisateur_id, association_id: int, est_cotisant: bool)
     if (cotisant_actuel and est_cotisant) or (not cotisant_actuel and not est_cotisant):
         return
 
-    asso = Association.query.get(association_id)
+    asso = db.session.get(Association, association_id)
     if not asso:
         return
 

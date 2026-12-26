@@ -59,7 +59,7 @@ class Evenement(db.Model):
         Crée un nouvel évènement
         """
         self.id_association = id_association
-        self.nom_association = Association.query.get(id_association).nom
+        self.nom_association = db.session.get(Association, id_association).nom
         # self.nom_dossier = re.sub(r'\W+', '', self.nom_association).lower()
         self.nom = nom
         self.description = description

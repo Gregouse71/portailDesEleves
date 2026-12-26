@@ -64,7 +64,7 @@ def create_app(config: Config):
     # Definir la fonction user_loader, pour connexion classique
     @login_manager.user_loader
     def load_user(user_id):
-        return Utilisateur.query.get(int(user_id))  # Charger l'utilisateur par ID
+        return db.session.get(Utilisateur, int(user_id))  # Charger l'utilisateur par ID
 
     @login_manager.request_loader
     def load_user_from_request(req):
@@ -97,15 +97,17 @@ def create_app(config: Config):
         def authenticate_token(self, token_string):
             return OAuth2Token.query.filter_by(access_token=token_string).first()
 
+    class OptionalCodeChallenge(CodeChallenge):
+        def is_code_challenge_required(self, request):
+            return False
+
     require_oauth.register_token_validator(MyBearerTokenValidator())
 
     # OAth2 setup
     query_client = create_query_client_func(db.session, OAuth2Client)
     save_token = create_save_token_func(db.session, OAuth2Token)
     authorization.init_app(app, query_client=query_client, save_token=save_token)
-    authorization.register_grant(
-        AuthorizationCodeGrant, [OpenIDCode(require_nonce=False), CodeChallenge(required=False)]
-    )
+    authorization.register_grant(AuthorizationCodeGrant, [OpenIDCode(require_nonce=False), OptionalCodeChallenge()])
 
     from .tasks import demarrer_scheduler
 

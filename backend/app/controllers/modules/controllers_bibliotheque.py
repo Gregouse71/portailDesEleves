@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 
+from app import db
 from app.models import Utilisateur
 from app.models.modules.models_bibliotheque import Livre
 from app.services.modules.services_bibliotheque import (
@@ -12,7 +13,6 @@ from app.services.modules.services_bibliotheque import (
     liste_emprunts,
     importer_livres_excel,
 )
-from app.utils.decorators import a_permission
 
 controllers_bibliotheque = Blueprint("controllers_bibliotheque", __name__)
 
@@ -97,7 +97,7 @@ def delete_livre(asso_id: int, livre_id: int):
 def post_emprunter(asso_id: int):
     data = request.json
     livre = Livre.query.filter_by(id=data.get("livre_id"), asso_id=asso_id).first()
-    utilisateur = Utilisateur.query.get(data.get("utilisateur_id"))
+    utilisateur = db.session.get(Utilisateur, data.get("utilisateur_id"))
     if not livre or not utilisateur:
         return jsonify({"message": "Livre ou utilisateur introuvable"}), 404
 

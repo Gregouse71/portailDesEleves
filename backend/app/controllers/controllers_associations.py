@@ -378,7 +378,7 @@ def delete_content_asso(association_id: int, media_id: int):
     """
     Supprime un contenu (photo) pour un utilisateur.
     """
-    media = ElementMedia.query.get(media_id)
+    media = db.session.get(ElementMedia, media_id)
     if media is None:
         return jsonify({"message": "Media non trouvé"}), 404
 
@@ -413,11 +413,11 @@ def rename_content_asso(association_id: int, mandat_id: int, media_id: int):
     """
     Renomme un contenu (photo) pour une association.
     """
-    media = ElementMedia.query.get(media_id)
+    media = db.session.get(ElementMedia, media_id)
     if media is None:
         return jsonify({"message": "Media non trouvé"}), 404
 
-    mandat = AssociationMandat.query.get(mandat_id)
+    mandat = db.session.get(AssociationMandat, mandat_id)
     if media.mandat_id != mandat_id or mandat is None or mandat.association_id != association_id:
         return jsonify({"message": "Action non autorisée"}), 403
 
@@ -529,7 +529,7 @@ def route_get_asso(association_id):
 @controllers_associations.route("/mandat/<int:mandat_id>", methods=["GET"])
 @login_required
 def route_get_mandat(mandat_id):
-    mandat = AssociationMandat.query.get(mandat_id)
+    mandat = db.session.get(AssociationMandat, mandat_id)
     if mandat is None or (
         mandat.association.a_cacher_aux_nouveaux and not (current_user.est_baptise or current_user.est_superutilisateur)
     ):

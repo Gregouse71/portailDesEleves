@@ -116,14 +116,14 @@ class Association(db.Model):
     def get_photo_file(self):
         actuel_mandat = next((m for m in self.mandats if m.actuel), None)
         if actuel_mandat and actuel_mandat.logo_id:
-            media = ElementMedia.query.get(actuel_mandat.logo_id)
+            media = db.session.get(ElementMedia, actuel_mandat.logo_id)
             return media.file_path if media else None
         return None
 
     def get_banniere_file(self):
         actuel_mandat = next((m for m in self.mandats if m.actuel), None)
         if actuel_mandat and actuel_mandat.banniere_id:
-            media = ElementMedia.query.get(actuel_mandat.banniere_id)
+            media = db.session.get(ElementMedia, actuel_mandat.banniere_id)
             return media.file_path if media else None
         return None
 
@@ -173,13 +173,13 @@ class AssociationMandat(db.Model):
     def get_logo_file(self):
         if self.logo_id is None:
             return None
-        media = ElementMedia.query.get(self.logo_id)
+        media = db.session.get(ElementMedia, self.logo_id)
         return media.file_path if media else None
 
     def get_banniere_file(self):
         if self.banniere_id is None:
             return None
-        media = ElementMedia.query.get(self.banniere_id)
+        media = db.session.get(ElementMedia, self.banniere_id)
         return media.file_path if media else None
 
     def to_dict(self):

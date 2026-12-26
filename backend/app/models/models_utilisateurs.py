@@ -379,12 +379,12 @@ class Utilisateur(db.Model, UserMixin):
     def get_photo_file(self):
         if self.photo_id is None:
             return "utilisateurs/Logo.png"
-        return ElementMedia.query.get(self.photo_id).file_path
+        return db.session.get(ElementMedia, self.photo_id).file_path
 
     def get_banniere_file(self):
         if self.banniere_id is None:
             return "utilisateurs/minesvert.jpg"
-        return ElementMedia.query.get(self.banniere_id).file_path
+        return db.session.get(ElementMedia, self.banniere_id).file_path
 
 
 def utilisateur_aleatoires(promo: str, cycle: str):

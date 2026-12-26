@@ -86,7 +86,7 @@ def verifier_permission(perm: str, user_id: int):
     if perm is None or user_id is None:
         return jsonify({"success": False, "message": "Nom de premission ou user id invalide"}), 400
 
-    user = Utilisateur.query.get(user_id)
+    user = db.session.get(Utilisateur, user_id)
     if has_permission(user, perm) or current_user.est_superutilisateur:
         return jsonify(True), 200
     return jsonify(False), 200
@@ -117,7 +117,7 @@ def delete_permission(id):
     """
     Supprime la permission
     """
-    perm = Permission.query.get(id)
+    perm = db.session.get(Permission, id)
     d = perm.to_dict()
     db.session.delete(perm)
     db.session.commit()
@@ -136,7 +136,7 @@ def update_permissions():
 
     if not user_id or permission is None:
         return jsonify({"message": "user_id et permissions requis"}), 400
-    user = Utilisateur.query.get(user_id)
+    user = db.session.get(Utilisateur, user_id)
 
     if not user:
         return jsonify({"message": "L'utilisateur n'existe pas"}), 400
@@ -169,7 +169,7 @@ def admin_generate_reset_link():
     if not user_id:
         return jsonify({"message": "user_id requis"}), 400
 
-    user = Utilisateur.query.get(user_id)
+    user = db.session.get(Utilisateur, user_id)
     if not user:
         return jsonify({"message": "L'utilisateur n'existe pas"}), 404
 
