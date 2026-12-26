@@ -162,6 +162,25 @@ body[data-theme] .list-group-item {
     }
 }
 
+// Modal Overrides
+body[data-theme] .modal {
+    --bs-modal-bg: var(--card-bg);
+    --bs-modal-color: var(--text-color);
+    --bs-modal-border-color: var(--card-border-color);
+    --bs-modal-header-border-color: var(--card-border-color);
+    --bs-modal-footer-border-color: var(--card-border-color);
+    --bs-border-color: var(--card-border-color);
+
+    .btn-close {
+        filter: var(--icon-filter-color);
+    }
+
+    .input-group-text {
+        background-color: var(--card-hover-bg);
+        color: var(--text-color);
+    }
+}
+
 // Form Controls
 body[data-theme] .form-control,
 body[data-theme] .form-select {
