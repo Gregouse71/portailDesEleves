@@ -371,6 +371,38 @@ def fen_vers_plateau(fen: str) -> dict:
     return result
 
 
+VALEURS_PIECES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
+
+
+def bilan_materiel(partie: EchecsPartie) -> dict:
+    """
+    Pièces prises par chaque camp et avantage matériel (positif si les blancs sont devant).
+    Les prises viennent de l'historique et non du plateau, pour ne pas compter
+    un pion promu comme un pion pris. L'avantage, lui, se lit sur le plateau.
+    """
+    prises = {chess.WHITE: [], chess.BLACK: []}
+    board = chess.Board()
+    for uci in partie.historique_coups or []:
+        coup = chess.Move.from_uci(uci)
+        if board.is_en_passant(coup):
+            prises[board.turn].append(chess.PAWN)
+        elif board.is_capture(coup):
+            prises[board.turn].append(board.piece_type_at(coup.to_square))
+        board.push(coup)
+
+    avantage = sum(
+        VALEURS_PIECES.get(p.piece_type, 0) * (1 if p.color == chess.WHITE else -1)
+        for p in chess.Board(partie.fen).piece_map().values()
+    )
+
+    # Symboles comme dans le plateau : majuscule pour une pièce blanche. Triés par valeur décroissante.
+    return {
+        "prises_blanc": [chess.piece_symbol(t) for t in sorted(prises[chess.WHITE], reverse=True)],
+        "prises_noir": [chess.piece_symbol(t).upper() for t in sorted(prises[chess.BLACK], reverse=True)],
+        "avantage": avantage,
+    }
+
+
 def statut_partie(board: chess.Board) -> str:
     if board.is_checkmate():
         return "mat"
@@ -559,6 +591,7 @@ def get_partie(partie_id: int) -> dict:
     d["plateau"] = fen_vers_plateau(partie.fen)
     d["trait"] = "blanc" if board.turn == chess.WHITE else "noir"
     d["elo_variation"] = partie.elo_variation
+    d["materiel"] = bilan_materiel(partie)
 
     if partie.mode == "ia":
         hum_id = _id_humain(partie)

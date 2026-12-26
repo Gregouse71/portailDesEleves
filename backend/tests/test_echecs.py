@@ -2,6 +2,7 @@ import chess
 import pytest
 from flask import g
 from app.models.models_echecs import EchecsElo
+from app.services.services_echecs import sq_vers_idx
 from unittest.mock import patch
 
 
@@ -59,6 +60,21 @@ def lancer_partie(blanc, noir, **defi):
         r = noir.post(f"/api/echecs/defis/{r.json['defi_id']}/accepter")
     assert r.status_code == 201, r.json
     return r.json["partie_id"]
+
+
+def jouer(blanc, noir, partie_id, coups):
+    """Joue une suite de coups UCI ("e2e4 e7e5 ...") et renvoie le dernier état."""
+    url = f"/api/echecs/parties/{partie_id}"
+    etat = blanc.get(url).json
+    for uci in coups.split():
+        coup = chess.Move.from_uci(uci)
+        data = {"de": sq_vers_idx(coup.from_square), "vers": sq_vers_idx(coup.to_square)}
+        if coup.promotion:
+            data["promotion"] = chess.piece_symbol(coup.promotion)
+        r = (blanc if etat["trait"] == "blanc" else noir).put(url, json=data)
+        assert r.status_code == 200, (uci, r.json)
+        etat = r.json
+    return etat
 
 
 class TestEchecs:
@@ -196,3 +212,27 @@ class TestEchecs:
         blanc, noir = joueur("23fruchard"), joueur("23imbert")
         partie = blanc.get(f"/api/echecs/parties/{lancer_partie(blanc, noir)}").json
         assert (partie["elo_blanc"], partie["elo_noir"]) == (1500, 1500)
+
+    def test_bilan_materiel(self, app, db_with_users, joueur):
+        """Prises normales, en passant et promotion."""
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir)
+
+        # exd5 puis Dxd5 : un pion partout
+        etat = jouer(blanc, noir, partie_id, "e2e4 d7d5 e4d5 d8d5")
+        assert etat["materiel"] == {"prises_blanc": ["p"], "prises_noir": ["P"], "avantage": 0}
+
+        # Cc3xd5 : les blancs gagnent la dame
+        etat = jouer(blanc, noir, partie_id, "b1c3 a7a6 c3d5")
+        assert etat["materiel"] == {"prises_blanc": ["q", "p"], "prises_noir": ["P"], "avantage": 9}
+
+    def test_bilan_materiel_en_passant_et_promotion(self, app, db_with_users, joueur):
+        blanc, noir = joueur("23fruchard"), joueur("23imbert")
+        partie_id = lancer_partie(blanc, noir)
+
+        etat = jouer(blanc, noir, partie_id, "e2e4 a7a6 e4e5 d7d5 e5d6")
+        assert etat["materiel"] == {"prises_blanc": ["p"], "prises_noir": [], "avantage": 1}
+
+        # Le pion prend c7, puis b8 en se promouvant : aucun pion blanc n'est compté comme pris
+        etat = jouer(blanc, noir, partie_id, "a6a5 d6c7 a5a4 c7b8q")
+        assert etat["materiel"] == {"prises_blanc": ["n", "p", "p"], "prises_noir": [], "avantage": 13}

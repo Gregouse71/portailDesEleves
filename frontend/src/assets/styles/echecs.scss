@@ -197,6 +197,44 @@
     opacity: 1;
 }
 
+.echecs-joueur {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Pièces prises : hauteur réservée pour que la barre ne saute pas à la première prise */
+.echecs-prises {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 20px;
+}
+
+.echecs-prises-groupe {
+    display: inline-flex;
+}
+
+.echecs-prises-groupe img {
+    width: 18px;
+    height: 18px;
+    /* Contour clair : les pièces noires restent lisibles en thème sombre */
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9));
+}
+
+.echecs-prises-groupe img + img {
+    margin-left: -10px;
+}
+
+.echecs-avantage {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-color-secondary);
+}
+
 .echecs-elo-badge {
     font-size: 0.72rem;
     color: var(--text-color-secondary);

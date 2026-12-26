@@ -222,6 +222,8 @@ export default function EchecsPartie() {
                             actif={partie.trait === "noir" && !estTerminee}
                             estIA={partie.mode === "ia"}
                             elo={eloNoirAffiche}
+                            prises={partie.materiel?.prises_noir}
+                            avantage={-(partie.materiel?.avantage ?? 0)}
                         />
                         <span className="echecs-vs">vs</span>
                         <BadgeJoueur
@@ -229,6 +231,8 @@ export default function EchecsPartie() {
                             couleur="blanc"
                             actif={partie.trait === "blanc" && !estTerminee}
                             elo={eloBlancAffiche}
+                            prises={partie.materiel?.prises_blanc}
+                            avantage={partie.materiel?.avantage ?? 0}
                         />
                     </div>
 
@@ -372,18 +376,38 @@ export default function EchecsPartie() {
     );
 }
 
-function BadgeJoueur({ pseudo, couleur, actif, estIA, elo }) {
+/** Pièces prises par un joueur, regroupées par type, et son avantage matériel s'il est devant. */
+function PiecesPrises({ prises = [], avantage = 0 }) {
+    const groupes = [...new Set(prises)].map((piece) => [piece, prises.filter((p) => p === piece).length]);
+    return (
+        <div className="echecs-prises">
+            {groupes.map(([piece, nb]) => (
+                <span key={piece} className="echecs-prises-groupe">
+                    {Array.from({ length: nb }, (_, i) => (
+                        <img key={i} src={IMG[piece]} alt={i === 0 ? `${nb} × ${piece}` : ""} draggable={false} />
+                    ))}
+                </span>
+            ))}
+            {avantage > 0 && <span className="echecs-avantage">+{avantage}</span>}
+        </div>
+    );
+}
+
+function BadgeJoueur({ pseudo, couleur, actif, estIA, elo, prises, avantage }) {
     const nomAffiche = pseudo || (estIA ? "Stockfish" : "…");
     const isStockfish = nomAffiche === "Stockfish";
     return (
-        <div className={`echecs-badge-joueur ${actif ? "actif" : ""}`}>
-            <span className={`echecs-point-couleur ${couleur}`} />
-            <span>
-                {isStockfish ? "🤖 " : ""}
-                {nomAffiche}
-            </span>
-            {elo !== undefined && elo !== null && <span className="echecs-elo-badge">{elo}</span>}
-            {actif && <span className="echecs-pulse" />}
+        <div className="echecs-joueur">
+            <div className={`echecs-badge-joueur ${actif ? "actif" : ""}`}>
+                <span className={`echecs-point-couleur ${couleur}`} />
+                <span>
+                    {isStockfish ? "🤖 " : ""}
+                    {nomAffiche}
+                </span>
+                {elo !== undefined && elo !== null && <span className="echecs-elo-badge">{elo}</span>}
+                {actif && <span className="echecs-pulse" />}
+            </div>
+            <PiecesPrises prises={prises} avantage={avantage} />
         </div>
     );
 }
