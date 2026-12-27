@@ -119,13 +119,15 @@ function construireClustersCos(ids, cosDe) {
     return clusters;
 }
 
-// Calcule le niveau (hauteur) de chaque noeud à partir de la structure du graphe.
+// Calcule le niveau (hauteur) de chaque noeud : un étage par promotion présente dans le graphe.
+// Un fillot de la même promotion que son marrain est placé sur un étage intermédiaire, juste en dessous.
 function calculerNiveaux(noeuds, liens) {
     const idsTous = noeuds.map((n) => n.id);
+    const promoDe = new Map(noeuds.map((n) => [n.id, n.promotion]));
 
     const cosDe = new Map();
     liens.forEach((l) => {
-        if (typeRelation(l) === "co") {
+        if (typeRelation(l) === "co" && promoDe.get(l.source) === promoDe.get(l.cible)) {
             if (!cosDe.has(l.source)) cosDe.set(l.source, []);
             cosDe.get(l.source).push(l.cible);
             if (!cosDe.has(l.cible)) cosDe.set(l.cible, []);
@@ -170,7 +172,9 @@ function calculerNiveaux(noeuds, liens) {
         degreEntrant[cCible] += 1;
     });
 
-    const niveauCluster = new Array(clusters.length).fill(0);
+    // Rang = [promotion, décalage dans la promotion], codé en un seul entier
+    const RANGS_PAR_PROMO = noeuds.length + 1;
+    const rangCluster = clusters.map((cluster) => promoDe.get(cluster[0]) * RANGS_PAR_PROMO);
     const degreRestant = [...degreEntrant];
     const file = [];
     degreRestant.forEach((d, i) => {
@@ -181,15 +185,16 @@ function calculerNiveaux(noeuds, liens) {
         const c = file[curseur];
         curseur += 1;
         (arcsClusters.get(c) || []).forEach((suivant) => {
-            niveauCluster[suivant] = Math.max(niveauCluster[suivant], niveauCluster[c] + 1);
+            rangCluster[suivant] = Math.max(rangCluster[suivant], rangCluster[c] + 1);
             degreRestant[suivant] -= 1;
             if (degreRestant[suivant] === 0) file.push(suivant);
         });
     }
 
-    const niveauDe = new Map();
-    idsTous.forEach((id) => niveauDe.set(id, niveauCluster[clusterDe.get(id)]));
-    return niveauDe;
+    // Numérote les étages sans laisser de vide pour les promotions absentes
+    const rangsTries = [...new Set(rangCluster)].sort((a, b) => a - b);
+    const etageDuRang = new Map(rangsTries.map((rang, etage) => [rang, etage]));
+    return new Map(idsTous.map((id) => [id, etageDuRang.get(rangCluster[clusterDe.get(id)])]));
 }
 
 function essayerDisposition(noeuds, liens, randomiserOrientation, alea) {
