@@ -1,9 +1,21 @@
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from dateutil.relativedelta import relativedelta
+
 from app import db
 from app.services.services_global import get_global_var, set_global_var
 from app.models import Utilisateur, ConsoSoifguard, Permission
 from app.models.models_soifguard import OperationSoifguard
 from app.services.modules.services_cotisations import est_cotisant_octo, est_cotisant_biero
 from sqlalchemy import or_, desc, asc
+
+PARIS = ZoneInfo("Europe/Paris")
+# Une séance de vente va de 19h à 18h59 le lendemain (heure de Paris)
+HEURE_SEANCE = 19
+# En dessous, ce sont des ventes isolées (un admin qui se sert) et non une séance
+MIN_PERSONNES_SERVIES = 6  # personnes différentes servies par quelqu'un d'autre
+MIN_QUARTS_HEURE = 3  # quarts d'heure avec au moins une vente
 
 
 def _encaisser(utilisateur: Utilisateur, auteur: Utilisateur, prix: float, asso: str, nom_conso: str):
@@ -130,6 +142,48 @@ def liste_operations(asso: str, page: int = 0, per: int = 20, query: str = ""):
     page_res = query_obj.order_by(OperationSoifguard.date.desc()).paginate(page=page, per_page=per)
 
     return {"operations": [o.to_dict() for o in page_res], "count": page_res.total}
+
+
+def liste_seances(asso: str):
+    """
+    Renvoie le total des débits de chaque séance de vente, de la plus récente à la plus ancienne.
+    On remonte à la même date l'année dernière, moins un mois.
+    Les crédits ne comptent pas, même négatifs : ce sont des corrections de solde, pas des ventes.
+    Les ventes isolées, hors d'une vraie séance, sont écartées.
+    """
+    debut = datetime.now(PARIS).replace(hour=HEURE_SEANCE, minute=0, second=0) - relativedelta(years=1, months=1)
+
+    ventes = (
+        db.session.query(
+            OperationSoifguard.date,
+            OperationSoifguard.somme,
+            OperationSoifguard.utilisateur_id,
+            OperationSoifguard.auteur_id,
+        )
+        .filter(
+            OperationSoifguard.asso == asso,
+            OperationSoifguard.libelle != "crédit",
+            OperationSoifguard.date >= debut.astimezone(timezone.utc).replace(tzinfo=None),
+        )
+        .order_by(OperationSoifguard.date.desc())
+    )
+
+    seances = {}
+    for date, somme, utilisateur_id, auteur_id in ventes:
+        date_paris = date.replace(tzinfo=timezone.utc).astimezone(PARIS)
+        jour = (date_paris - timedelta(hours=HEURE_SEANCE)).date().isoformat()
+        seance = seances.setdefault(jour, {"ventes": 0, "total": 0, "servis": set(), "quarts": set()})
+        seance["ventes"] += 1
+        seance["total"] -= somme
+        seance["quarts"].add(date.replace(minute=date.minute // 15 * 15, second=0, microsecond=0))
+        if utilisateur_id != auteur_id:
+            seance["servis"].add(utilisateur_id)
+
+    return [
+        {"date": jour, "ventes": s["ventes"], "total": round(s["total"], 2)}
+        for jour, s in seances.items()
+        if len(s["servis"]) >= MIN_PERSONNES_SERVIES and len(s["quarts"]) >= MIN_QUARTS_HEURE
+    ]
 
 
 def get_permissions(page: int, per_page: int, query_str: str = "", asso: str = "biero"):

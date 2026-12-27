@@ -65,6 +65,12 @@ export const obtenirDetteMaxi = (asso) => createApiGet(`${SOIFGUARD_BASE_URL}/ge
 export const listeOperations = createApiPost(`${SOIFGUARD_BASE_URL}/operations`);
 
 /**
+ * Récupère le total des débits par séance de vente, sur un an et un mois.
+ * @param {"octo"|"biero"} asso - Association concernée
+ */
+export const listeSeances = (asso) => createApiGet(`${SOIFGUARD_BASE_URL}/seances`)({}, asso);
+
+/**
  * Récupère la liste paginée des permissions Soifguard.
  * @param {{ per_page?: number, page?: number, query?: string, asso: "octo"|"biero" }} params
  */

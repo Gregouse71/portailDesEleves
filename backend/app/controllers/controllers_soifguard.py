@@ -15,6 +15,7 @@ from app.services.services_soifguard import (
     modifier_conso,
     liste_des_consos,
     liste_operations,
+    liste_seances,
     get_permissions,
     liste_utilisateurs,
 )
@@ -179,6 +180,16 @@ def get_liste_operations():
     query = data.get("query", "")
 
     return jsonify(liste_operations(asso, page=page, per=per, query=query)), 200
+
+
+@controllers_soifguard.get("/seances/<string:asso>")
+@login_required
+@a_permission("admin_octo", "admin_biero")
+def get_liste_seances(asso: str):
+    """
+    Renvoie le total des débits par séance de vente
+    """
+    return jsonify(liste_seances(asso)), 200
 
 
 @controllers_soifguard.get("/permissions")

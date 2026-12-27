@@ -9,6 +9,7 @@ import Consommation from "./Consommation";
 import Liste from "./Liste";
 import Operations from "./Operations";
 import Permissions from "./Permissions";
+import Seances from "./Seances";
 
 export default function SoifGuard() {
     const { userData } = useProtected();
@@ -52,7 +53,7 @@ export default function SoifGuard() {
 
     const changeMode = (e) => {
         const newMode = e.target.value;
-        if (!["conso", "operations", "permissions", "liste"].includes(newMode)) return;
+        if (!["conso", "operations", "seances", "permissions", "liste"].includes(newMode)) return;
 
         setMode(newMode);
         switch (newMode) {
@@ -64,6 +65,9 @@ export default function SoifGuard() {
                 break;
             case "operations":
                 navigate("/soifguard/operations");
+                break;
+            case "seances":
+                navigate("/soifguard/seances");
                 break;
             case "permissions":
                 navigate("/soifguard/permissions");
@@ -92,6 +96,7 @@ export default function SoifGuard() {
                         <option value="conso">Consommation</option>
                         <option value="liste">Liste</option>
                         <option value="operations">Historique</option>
+                        <option value="seances">Séances</option>
                         <option value="permissions">Permissions</option>
                     </Form.Select>
                 )}
@@ -133,6 +138,7 @@ export default function SoifGuard() {
                     />
                     <Route path="liste" element={<Liste categorie={categorie} />} />
                     <Route path="operations" element={<Operations categorie={categorie} />} />
+                    <Route path="seances" element={<Seances categorie={categorie} />} />
                     <Route path="permissions" element={<Permissions categorie={categorie} />} />
                 </Routes>
             )}
