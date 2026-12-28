@@ -40,7 +40,7 @@ function PageUtilisateur() {
                     queryClient.invalidateQueries(["photosUtilisateur", id]);
                 }
             } catch (error) {
-                console.error(error); // Échec déjà notifié par l'API
+                console.error(error);
             }
         }
         e.target.value = "";

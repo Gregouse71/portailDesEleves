@@ -49,7 +49,7 @@ export default function TabMedia({ id, autoriseAModifier }) {
                 await ajouterContenuUtilisateur(id, file);
                 queryClient.invalidateQueries(["photosUtilisateur", id]);
             } catch (error) {
-                console.error(error); // Échec déjà notifié par l'API
+                console.error(error);
             }
         }
     };
@@ -61,7 +61,7 @@ export default function TabMedia({ id, autoriseAModifier }) {
                 await ajouterLienVideoUtilisateur({ url: url }, id);
                 queryClient.invalidateQueries(["photosUtilisateur", id]);
             } catch (error) {
-                console.error(error); // Échec déjà notifié par l'API
+                console.error(error);
             }
         }
     };

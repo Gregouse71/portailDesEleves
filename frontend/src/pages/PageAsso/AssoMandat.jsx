@@ -67,7 +67,7 @@ export default function AssoMandat({ id, asso, membreData }) {
             setIsEditing(false);
             setEditingMandat(null);
         } catch (error) {
-            console.error(error); // Échec déjà notifié par l'API
+            console.error(error);
         }
     };
 

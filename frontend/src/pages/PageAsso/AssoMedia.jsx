@@ -49,7 +49,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                 await ajouterContenuAsso(asso_id, mandat_id, file);
                 queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             } catch (error) {
-                console.error(error); // Échec déjà notifié par l'API
+                console.error(error);
             }
         }
         event.target.value = "";
@@ -62,7 +62,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                 await ajouterLienVideoAsso({ url: url }, asso_id, mandat_id);
                 queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             } catch (error) {
-                console.error(error); // Échec déjà notifié par l'API
+                console.error(error);
             }
         }
     };

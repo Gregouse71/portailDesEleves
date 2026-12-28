@@ -74,7 +74,7 @@ function Asso() {
                     queryClient.invalidateQueries(["photosAsso", id]);
                 }
             } catch (error) {
-                console.error(error); // Échec déjà notifié par l'API
+                console.error(error);
             }
         }
         e.target.value = "";
@@ -96,7 +96,7 @@ function Asso() {
             queryClient.invalidateQueries({ queryKey: ["asso", id] });
             setShowModulesModal(false);
         } catch (error) {
-            console.error(error); // Échec déjà notifié par l'API
+            console.error(error);
         } finally {
             setSavingModules(false);
         }
