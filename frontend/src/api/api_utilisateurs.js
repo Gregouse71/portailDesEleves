@@ -46,10 +46,9 @@ export const ajouterUtilisateur = async (nomUtilisateur, email, prenom, nom, cyc
     formData.append("email", email);
     formData.append("photo", photo);
 
-    const data = await createApiPostFormData(`${UTILISATEUR_BASE_URL}/add_utilisateur`)(formData);
-    if (!data) {
-        throw new Error("Erreur lors de l'ajout de l'utilisateur");
-    }
+    const data = await createApiPostFormData(`${UTILISATEUR_BASE_URL}/add_utilisateur`, { gereParLaPage: true })(
+        formData,
+    );
     return { ok: true, ...data };
 };
 

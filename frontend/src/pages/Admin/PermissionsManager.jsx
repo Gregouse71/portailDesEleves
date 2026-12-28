@@ -179,7 +179,7 @@ export default function PermissionsManager() {
             setMagicLink(link);
             setResetMsg({ type: "success", text: "Lien magique généré avec succès !" });
         } catch (e) {
-            setResetMsg({ type: "danger", text: "Erreur lors de la génération du lien." });
+            setResetMsg({ type: "danger", text: e.message });
         }
     };
 
@@ -205,7 +205,7 @@ export default function PermissionsManager() {
                     setResetMsg(null);
                     setMagicLink(null);
                 } catch (e) {
-                    setPasswordMsg({ type: "danger", text: "Erreur lors de la modification." });
+                    setPasswordMsg({ type: "danger", text: e.message });
                 }
             }
         }

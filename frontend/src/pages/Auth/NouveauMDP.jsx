@@ -47,13 +47,15 @@ const calculatePasswordStrength = (password) => {
     };
 };
 
+const LIEN_INVALIDE = "Lien de réinitialisation invalide ou expiré. Veuillez obtenir un nouveau lien.";
+
 export default function NouveauMDP() {
     const navigate = useNavigate();
     const [password, setPassword] = useState("");
     const [passwordAgain, setPasswordAgain] = useState("");
     const [show1, setShow1] = useState(false);
     const [show2, setShow2] = useState(false);
-    const [err, setErr] = useState(false);
+    const [err, setErr] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const passwordStrength = useMemo(() => calculatePasswordStrength(password), [password]);
@@ -68,14 +70,15 @@ export default function NouveauMDP() {
         if (!passwordsMatch || !isStrong) return;
 
         setIsSubmitting(true);
-        setErr(false);
+        setErr(null);
 
-        const res = await setNouveauMDP(token, password);
-        setErr(!res);
-        setIsSubmitting(false);
-
-        if (res) {
+        try {
+            await setNouveauMDP(token, password);
             navigate("/login");
+        } catch (error) {
+            setErr(error.response?.status === 403 ? LIEN_INVALIDE : error.message);
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -104,7 +107,7 @@ export default function NouveauMDP() {
                     <Form onSubmit={handleNew} className="d-flex flex-column">
                         {err && (
                             <Alert variant="danger" className="text-start">
-                                Lien de réinitialisation invalide ou expiré. Veuillez obtenir un nouveau lien.
+                                {err}
                             </Alert>
                         )}
 

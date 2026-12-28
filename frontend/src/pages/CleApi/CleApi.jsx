@@ -26,10 +26,6 @@ export default function CleApi() {
     const creation = useMutation({
         mutationFn: async (nom) => creerCle({ nom }),
         onSuccess: (data) => {
-            if (!data) {
-                setErreur("Impossible de créer la clé (limite atteinte ou nom invalide).");
-                return;
-            }
             setValeurCreee(data.valeur);
             setNouveauNom("");
             setErreur(null);

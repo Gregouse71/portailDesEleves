@@ -21,8 +21,8 @@ export default function FormulaireConnexion() {
 
     async function handleSubmit(e) {
         e.preventDefault();
-        const success = await seConnecter(username, password);
-        if (success) {
+        try {
+            await seConnecter(username, password);
             queryClient.removeQueries({ queryKey: ["id"] });
             queryClient.removeQueries({ queryKey: ["donneesUtilisateur"] });
 
@@ -32,8 +32,8 @@ export default function FormulaireConnexion() {
             } else {
                 navigate(from, { replace: true });
             }
-        } else {
-            setErreur("Identifiants incorrects");
+        } catch (error) {
+            setErreur(error.message);
         }
     }
 

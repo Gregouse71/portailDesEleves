@@ -45,8 +45,14 @@ export const voterSondage = (id_vote) => createApiPost(`${SONDAGES_BASE_URL}/vot
  * @returns {Promise<{ etat: boolean, message: string }>}
  */
 export const requeteProposerSondage = async (question, reponses) => {
-    const data = await createApiPost(`${SONDAGES_BASE_URL}/proposer_sondage`)({ question, reponses });
-    return data || { etat: false, message: "Erreur lors de la création du sondage." };
+    try {
+        return await createApiPost(`${SONDAGES_BASE_URL}/proposer_sondage`, { gereParLaPage: true })({
+            question,
+            reponses,
+        });
+    } catch (error) {
+        return { etat: false, message: error.message };
+    }
 };
 
 export async function obtenirHistoriqueSondages({ page = 1, parPage = 10, dateDebut, dateFin, q } = {}) {
