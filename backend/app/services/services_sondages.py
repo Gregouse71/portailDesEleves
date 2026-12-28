@@ -1,12 +1,12 @@
 from math import exp, sqrt
 import numpy as np
-from zoneinfo import ZoneInfo
 
 # importer les models grace a __init__.py de models
 from app import db
 from app.models.models_utilisateurs import Utilisateur
 from app.models.models_sondages import VoteSondage, Sondage
 from app.services.services_global import get_global_var, set_global_var
+from app.utils.constantes import PARIS
 from app.utils.decorators import verrou_redis
 from datetime import timedelta, datetime, timezone
 from sqlalchemy import func, or_, cast, String
@@ -183,9 +183,7 @@ def sondage_dhier():
     Renvoie le résultat du sondage d'hier
     ("question ?", ["reponse1", "reponse2"], [1, 96])
     """
-    hier = datetime.now(tz=ZoneInfo("Europe/Paris")).date() - (
-        timedelta(days=2) if datetime.now(tz=ZoneInfo("Europe/Paris")).hour < 4 else timedelta(days=1)
-    )
+    hier = datetime.now(tz=PARIS).date() - (timedelta(days=2) if datetime.now(tz=PARIS).hour < 4 else timedelta(days=1))
     # print(hier)
     sondage = Sondage.query.filter_by(date_publication=hier).first()
     if not sondage:

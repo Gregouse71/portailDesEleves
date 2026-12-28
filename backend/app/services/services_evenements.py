@@ -4,10 +4,7 @@ from sqlalchemy import desc
 
 from app import db
 from app.models.models_evenements import Evenement
-
-from zoneinfo import ZoneInfo
-
-PARIS = ZoneInfo("Europe/Paris")
+from app.utils.constantes import PARIS
 
 
 def get_events(id, page=1, per=20):

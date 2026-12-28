@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
 
@@ -8,9 +7,9 @@ from app.services.services_global import get_global_var, set_global_var
 from app.models import Utilisateur, ConsoSoifguard, Permission
 from app.models.models_soifguard import OperationSoifguard
 from app.services.modules.services_cotisations import est_cotisant_octo, est_cotisant_biero
+from app.utils.constantes import PARIS
 from sqlalchemy import or_, desc, asc
 
-PARIS = ZoneInfo("Europe/Paris")
 # Une séance de vente va de 19h à 18h59 le lendemain (heure de Paris)
 HEURE_SEANCE = 19
 # En dessous, ce sont des ventes isolées (un admin qui se sert) et non une séance
