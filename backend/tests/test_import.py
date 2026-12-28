@@ -2,7 +2,8 @@ import io
 
 import pytest
 
-from app.services.services_import import lire_csv
+from app.models.models_utilisateurs import Utilisateur
+from app.services.services_import import generer_nom_utilisateur, lire_csv
 
 COLONNES = ["promo", "nom", "prenom", "email", "cycle"]
 CSV = "Promo,Nom,Prenom,Email,Cycle\n25,Lefèvre,Zoé,zoe.lefevre@example.com,IC\n"
@@ -46,6 +47,27 @@ class TestLireCsv:
             lire_csv(contenu, ["promo", "nom"])
 
 
+class TestNomUtilisateur:
+    @pytest.mark.parametrize(
+        "nom, cycle, attendu",
+        [
+            ("Dupont", "ic", "25dupont"),
+            ("Dupont", "AST", "a25dupont"),
+            ("Dupont", "isup", "i25dupont"),
+            ("Dupont", "vs", "25dupont"),
+            ("Dupont", "ev", "25dupont"),
+            ("Dupont", "de", "25dupont"),
+            ("Lefèvre", "ic", "25lefevre"),
+            ("Dupont-Moreau", "ic", "25dupontmo"),
+            ("De La Tour", "ic", "25delatour"),
+            ("O’Brien", "ic", "25obrien"),
+            ("Lebœuf", "ic", "25leboeuf"),
+        ],
+    )
+    def test_generation(self, nom, cycle, attendu):
+        assert generer_nom_utilisateur(nom, "25", cycle) == attendu
+
+
 class TestProcessList:
     def envoyer(self, client, contenu):
         return client.post("/api/users/process_list", data={"file": (io.BytesIO(contenu), "eleves.csv")})
@@ -56,7 +78,8 @@ class TestProcessList:
         assert r.status_code == 200
         assert r.json == [
             {
-                "nom_utilisateur": "25lefèvre",
+                "nom_utilisateur": "25lefevre",
+                "pris_par": None,
                 "prenom": "Zoé",
                 "nom": "Lefèvre",
                 "promotion": "25",
@@ -64,6 +87,26 @@ class TestProcessList:
                 "cycle": "ic",
             }
         ]
+
+    @pytest.mark.parametrize("titre", ["Nom_utilisateur", "Nom d'utilisateur", "Nom d’utilisateur"])
+    def test_nom_du_csv_prioritaire(self, app, db_with_admin, client_factory_admin, titre):
+        contenu = f"{titre};Promo;Nom;Prenom;Email;Cycle\nzoe25;25;Martin;Zoé;z@example.com;IC\n;25;Petit;Luc;l@example.com;AST"
+        with client_factory_admin() as admin:
+            r = self.envoyer(admin, contenu.encode())
+        assert [u["nom_utilisateur"] for u in r.json] == ["zoe25", "a25petit"]
+
+    def test_nom_deja_pris(self, app, db_with_users, client_factory_admin):
+        contenu = b"Promo,Nom,Prenom,Email,Cycle\n23,Imb\xc3\xa9rt,Zoe,z@example.com,IC\n24,Imbert,Luc,l@example.com,IC"
+        with client_factory_admin() as admin:
+            r = self.envoyer(admin, contenu)
+        assert [u["pris_par"] for u in r.json] == ["Jules Imbert", None]
+
+    def test_accents_des_emails_retires(self, app, db_with_admin, client_factory_admin):
+        contenu = "Promo,Nom,Prenom,Email,Cycle\n25,Lefèvre,Zoé,Zoé.Lefèvre-Nuñez@example.com,IC"
+        with client_factory_admin() as admin:
+            r = self.envoyer(admin, contenu.encode())
+        assert r.json[0]["email"] == "zoe.lefevre-nunez@example.com"
+        assert (r.json[0]["prenom"], r.json[0]["nom"]) == ("Zoé", "Lefèvre")
 
     def test_colonne_manquante(self, app, db_with_admin, client_factory_admin):
         with client_factory_admin() as admin:
@@ -80,3 +123,24 @@ class TestProcessList:
     def test_reserve_aux_superutilisateurs(self, app, db_with_users, client_factory_user_win):
         with client_factory_user_win() as eleve:
             assert self.envoyer(eleve, CSV.encode()).status_code == 403
+
+
+class TestCreateBulk:
+    def creer(self, client, *noms):
+        eleve = {"prenom": "Zoé", "nom": "Martin", "promotion": "25", "email": "zoé@example.com", "cycle": "ic"}
+        return client.post("/api/users/create_bulk", json={"list": [{"nom_utilisateur": n, **eleve} for n in noms]})
+
+    def test_creation(self, app, db_with_users, client_factory_admin):
+        with client_factory_admin() as admin:
+            assert self.creer(admin, "25martin", "25martin2").status_code == 200
+        crees = Utilisateur.query.filter(Utilisateur.nom_utilisateur.like("25martin%")).all()
+        assert [u.email for u in crees] == ["zoe@example.com"] * 2
+
+    @pytest.mark.parametrize("noms", [["25martin", "25Martin"], ["25petit", "23imbert"], ["25petit", "23Imbért"]])
+    def test_doublons_refuses(self, app, db_with_users, client_factory_admin, noms):
+        avant = Utilisateur.query.count()
+        with client_factory_admin() as admin:
+            r = self.creer(admin, *noms)
+        assert r.status_code == 400
+        assert noms[1] in r.json["message"]
+        assert Utilisateur.query.count() == avant

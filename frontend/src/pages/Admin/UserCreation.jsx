@@ -14,11 +14,19 @@ import {
 import { ajouterUtilisateur, createBulk, processList } from "../../api/api_utilisateurs";
 import { useMutation } from "@tanstack/react-query";
 
-function Utilisateur({ user, setUser }) {
+const simplifier = (texte) =>
+    texte
+        .trim()
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+function Utilisateur({ user, setUser, enDouble }) {
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setUser({ ...user, [name]: value });
+        setUser({ ...user, [name]: value, ...(name === "nom_utilisateur" && { pris_par: null }) });
     };
+    const probleme = user.pris_par ? `Déjà pris par ${user.pris_par}` : enDouble ? "En double dans la liste" : null;
 
     return (
         <tr>
@@ -30,7 +38,9 @@ function Utilisateur({ user, setUser }) {
                     value={user.nom_utilisateur || ""}
                     onChange={handleChange}
                     placeholder="Nom d'utilisateur"
+                    isInvalid={!!probleme}
                 />
+                <Form.Control.Feedback type="invalid">{probleme}</Form.Control.Feedback>
             </td>
             <td>
                 <Form.Control
@@ -90,6 +100,12 @@ export default function UserCreation() {
     // State for CSV Upload
     const [file, setFile] = useState();
     const [verifList, setVerifList] = useState([]);
+
+    const occurrences = {};
+    verifList.forEach((u) => {
+        const nom = simplifier(u.nom_utilisateur);
+        occurrences[nom] = (occurrences[nom] || 0) + 1;
+    });
 
     const processMutation = useMutation({
         mutationFn: async () => {
@@ -185,7 +201,9 @@ export default function UserCreation() {
                             importé, les utilisateurs à créer sont affichées avant d&apos;être modifiés puis validés.
                         </Card.Text>
                         <Card.Text className="text-muted">
-                            Colonnes attendues : Promo, Nom, Prenom, Email, Cycle.
+                            Colonnes attendues : Promo, Nom, Prenom, Email, Cycle. Une colonne Nom_utilisateur est
+                            possible : si elle est absente ou vide, le nom est créé automatiquement (25dupont, a25dupont
+                            pour un AST, i25dupont pour un ISUP).
                         </Card.Text>
                         {processMutation.isError && (
                             <Alert variant="danger">
@@ -404,6 +422,7 @@ export default function UserCreation() {
                                             <Utilisateur
                                                 key={i}
                                                 user={u}
+                                                enDouble={occurrences[simplifier(u.nom_utilisateur)] > 1}
                                                 setUser={(updatedUser) =>
                                                     setVerifList((prev) =>
                                                         prev.map((e, j) => (j === i ? updatedUser : e)),

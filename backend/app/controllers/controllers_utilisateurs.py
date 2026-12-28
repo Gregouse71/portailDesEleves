@@ -23,7 +23,13 @@ from app.services.services_utilisateurs import (
     obtenir_famille,
     obtenir_chemin,
 )
-from app.services.services_import import lire_csv
+from app.services.services_import import (
+    generer_nom_utilisateur,
+    lire_csv,
+    noms_utilisateur_en_double,
+    simplifier,
+    utilisateurs_par_nom,
+)
 from app.services.services_media import upload_media, delete_media
 from app.models.models_utilisateurs import Utilisateur
 from app.models.models_associations import AssociationMembre, AssociationMandat
@@ -669,19 +675,26 @@ def process_list_utilisateurs():
     except ValueError as e:
         return jsonify({"message": str(e)}), 400
 
-    return jsonify(
-        [
+    pris = utilisateurs_par_nom()
+    utilisateurs = []
+    for ligne in lignes:
+        nom_utilisateur = (
+            ligne.get("nom_utilisateur")
+            or ligne.get("nom d'utilisateur")
+            or generer_nom_utilisateur(ligne["nom"], ligne["promo"], ligne["cycle"])
+        )
+        utilisateurs.append(
             {
-                "nom_utilisateur": ligne["promo"] + ligne["nom"].lower(),
+                "nom_utilisateur": nom_utilisateur,
+                "pris_par": pris.get(simplifier(nom_utilisateur)),
                 "prenom": ligne["prenom"],
                 "nom": ligne["nom"],
                 "promotion": ligne["promo"],
-                "email": ligne["email"],
+                "email": simplifier(ligne["email"]),
                 "cycle": ligne["cycle"].lower(),
             }
-            for ligne in lignes
-        ]
-    ), 200
+        )
+    return jsonify(utilisateurs), 200
 
 
 @controllers_utilisateurs.post("/create_bulk")
@@ -692,9 +705,19 @@ def add_many_users():
     if not lst:
         abort(400)
 
+    doublons = noms_utilisateur_en_double([row["nom_utilisateur"] for row in lst])
+    if doublons:
+        return jsonify({"message": f"Noms d'utilisateur en double ou déjà pris : {', '.join(doublons)}"}), 400
+
     for row in lst:
         user = Utilisateur(
-            row["nom_utilisateur"], row["prenom"], row["nom"], row["promotion"], row["email"], row["cycle"], "1111"
+            row["nom_utilisateur"],
+            row["prenom"],
+            row["nom"],
+            row["promotion"],
+            simplifier(row["email"]),
+            row["cycle"],
+            "1111",
         )
         user.photo = row["nom_utilisateur"] + ".jpg"
         user.mot_de_passe = "1111"  # Empecher toute connexion avant reinitialisation du mot de passe
