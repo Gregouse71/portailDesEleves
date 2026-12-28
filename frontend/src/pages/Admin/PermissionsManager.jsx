@@ -13,6 +13,7 @@ import RenderPagination from "../../components/elements/RenderPagination";
 import DropdownEditer from "../../components/elements/DropdownEditer";
 import { modifierInfos } from "../../api/api_utilisateurs";
 import { revoquerToutesCle } from "../../api/api_cles";
+import { notifierErreur } from "../../notifications";
 import {
     PencilSquare,
     Person,
@@ -189,7 +190,7 @@ export default function PermissionsManager() {
 
         const pass2 = window.prompt("Veuillez confirmer le nouveau mot de passe en le retapant :");
         if (pass1 !== pass2) {
-            window.alert("Les mots de passe ne correspondent pas. Opération annulée.");
+            notifierErreur("Les mots de passe ne correspondent pas. Opération annulée.");
             return;
         }
 

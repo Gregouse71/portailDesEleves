@@ -433,7 +433,6 @@ function OngletGestion({ asso_id, peutGerer }) {
     const supprimerMutation = useMutation({
         mutationFn: (id) => supprimerLivre(asso_id, id),
         onSuccess: invalidate,
-        onError: () => window.alert("Impossible de supprimer ce livre (peut-être encore emprunté ?)."),
     });
 
     const handleSupprimer = (livre) => {
@@ -453,9 +452,6 @@ function OngletGestion({ asso_id, peutGerer }) {
         onSuccess: (resultat) => {
             invalidate();
             setImportResult(resultat);
-        },
-        onError: (error) => {
-            window.alert(`Erreur lors de l'import : ${error.message}`);
         },
     });
 

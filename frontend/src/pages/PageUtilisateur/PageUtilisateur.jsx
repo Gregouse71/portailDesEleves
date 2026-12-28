@@ -38,11 +38,9 @@ function PageUtilisateur() {
                     }
                     queryClient.invalidateQueries(["donneesUtilisateur", id]);
                     queryClient.invalidateQueries(["photosUtilisateur", id]);
-                } else {
-                    alert(`Erreur : ${result.message}`);
                 }
             } catch (error) {
-                alert(`Erreur : ${error.message}`);
+                console.error(error); // Échec déjà notifié par l'API
             }
         }
         e.target.value = "";
