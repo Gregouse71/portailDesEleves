@@ -161,3 +161,54 @@ class TestAnnuaire:
         assert [u["nom_utilisateur"] for u in r.get_json()["items"]] == ["21deuxA"]
         r = client.get(f"/api/users/annuaire?depuis_id={min(un_a.id, deux_a.id)}", headers={"X-API-Key": valeur})
         assert [u["id"] for u in r.get_json()["items"]] == [max(un_a.id, deux_a.id)]
+
+
+class TestModifierInfos:
+    CHAMPS = {
+        "nom_utilisateur": "a24imbert",
+        "prenom": "Julien",
+        "nom": "Imbert-Noël",
+        "promotion": "24",
+        "cycle": "ast",
+        "est_baptise": True,
+        "email": "julien@example.com",
+    }
+
+    def modifier(self, client_factory, donnees, nom_utilisateur="23imbert"):
+        cible = Utilisateur.query.filter_by(nom_utilisateur=nom_utilisateur).one()
+        with client_factory() as client:
+            return cible, client.post(f"/api/users/infos/{cible.id}", json=donnees)
+
+    def test_superutilisateur(self, app, db_with_users, client_factory_admin):
+        jules, r = self.modifier(client_factory_admin, self.CHAMPS)
+        assert r.status_code == 200
+        db_with_users[0].session.refresh(jules)
+        assert {champ: getattr(jules, champ) for champ in self.CHAMPS} == self.CHAMPS
+
+    def test_eleve_ne_change_que_son_profil(self, app, db_with_users, client_factory_user_lose):
+        jules = Utilisateur.query.filter_by(nom_utilisateur="23imbert").one()
+        reserves = [champ for champ in self.CHAMPS if champ != "email"]
+        avant = {champ: getattr(jules, champ) for champ in reserves}
+        jules, r = self.modifier(client_factory_user_lose, {**self.CHAMPS, "est_baptise": not jules.est_baptise})
+        assert r.status_code == 200
+        db_with_users[0].session.refresh(jules)
+        assert jules.email == "julien@example.com"
+        assert {champ: getattr(jules, champ) for champ in reserves} == avant
+
+    @pytest.mark.parametrize(
+        "donnees",
+        [
+            {"cycle": "icc"},
+            {"cycle": ""},
+            {"promotion": "2024"},
+            {"nom": " "},
+            {"nom_utilisateur": "23fruchard"},
+            {"email": "jules"},
+        ],
+    )
+    def test_valeur_refusee_sans_rien_changer(self, app, db_with_users, client_factory_admin, donnees):
+        jules, r = self.modifier(client_factory_admin, {"prenom": "Julien", "surnom": "Juju", **donnees})
+        assert r.status_code == 400
+        assert "Non modifi" in r.json["message"]
+        db_with_users[0].session.refresh(jules)
+        assert (jules.prenom, jules.surnom) == ("Jules", None)

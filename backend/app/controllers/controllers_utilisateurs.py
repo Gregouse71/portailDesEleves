@@ -216,7 +216,13 @@ def set_user_infos(user_id: int):
 
     data = request.get_json()
 
-    utilisateur.update(data)
+    try:
+        utilisateur.update(data)
+        if current_user.est_superutilisateur:
+            utilisateur.update_par_superutilisateur(data)
+    except ValueError as e:
+        db.session.rollback()
+        return jsonify({"message": str(e)}), 400
     db.session.add(utilisateur)
     db.session.commit()
     return jsonify(utilisateur.to_dict()), 200

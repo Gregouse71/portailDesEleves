@@ -1,3 +1,4 @@
+import re
 from app import db
 from sqlalchemy.ext.mutable import MutableDict, MutableList
 from flask_login import UserMixin, current_user  # pour faire le lien entre la class utilisateur et flask_login
@@ -222,6 +223,31 @@ class Utilisateur(db.Model, UserMixin):
         Renvoie l'id de l'utilisatuer. Utilisé par Authlib.
         """
         return self.id
+
+    def update_par_superutilisateur(self, data):
+        """Modifie les champs que l'utilisateur ne peut pas changer lui-même. Les valeurs inchangées sont ignorées."""
+        for key in ("nom_utilisateur", "prenom", "nom", "promotion", "cycle", "est_baptise"):
+            if key not in data or data[key] == getattr(self, key):
+                continue
+            value = data[key]
+            if key == "est_baptise":
+                valide = isinstance(value, bool)
+            elif key == "cycle":
+                valide = value in {"ic", "ast", "vs", "isup", "ev", "de"}
+            elif key == "promotion":
+                valide = bool(re.fullmatch(r"[0-9]{2}", str(value)))
+            else:
+                valide = isinstance(value, str) and bool(value.strip()) and bool(valider_chaine_texte(value))
+            if not valide:
+                raise ValueError(f"Non modifié. Valeur invalide pour {key} : '{value}'.")
+
+            if key == "nom_utilisateur":
+                autre = Utilisateur.query.filter(
+                    Utilisateur.nom_utilisateur == value, Utilisateur.id != self.id
+                ).first()
+                if autre:
+                    raise ValueError(f"Non modifié. '{value}' est déjà pris par {autre.prenom} {autre.nom}.")
+            setattr(self, key, value)
 
     def update(self, data):
         """
