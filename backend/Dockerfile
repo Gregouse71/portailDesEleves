@@ -17,7 +17,7 @@ ENV LANG=fr_FR.UTF-8
 ENV LC_ALL=fr_FR.UTF-8
 
 # Copie des fichier utilisés par le backend
-COPY run.py ./
+COPY run.py banner.py gunicorn.conf.py ./
 COPY config.docker.py ./config.py
 COPY app/ ./app/
 
