@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, abort
+from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy import desc, asc, case
 from datetime import date
@@ -24,9 +24,9 @@ from app.services.services_utilisateurs import (
     obtenir_chemin,
 )
 from app.services.services_import import (
+    creer_utilisateurs,
     generer_nom_utilisateur,
     lire_csv,
-    noms_utilisateur_en_double,
     simplifier,
     utilisateurs_par_nom,
 )
@@ -703,27 +703,8 @@ def process_list_utilisateurs():
 def add_many_users():
     lst = request.json.get("list")
     if not lst:
-        abort(400)
-
-    doublons = noms_utilisateur_en_double([row["nom_utilisateur"] for row in lst])
-    if doublons:
-        return jsonify({"message": f"Noms d'utilisateur en double ou déjà pris : {', '.join(doublons)}"}), 400
-
-    for row in lst:
-        user = Utilisateur(
-            row["nom_utilisateur"],
-            row["prenom"],
-            row["nom"],
-            row["promotion"],
-            simplifier(row["email"]),
-            row["cycle"],
-            "1111",
-        )
-        user.photo = row["nom_utilisateur"] + ".jpg"
-        user.mot_de_passe = "1111"  # Empecher toute connexion avant reinitialisation du mot de passe
-        db.session.add(user)
-    db.session.commit()
-    return jsonify(True), 200
+        return jsonify({"message": "La liste est vide."}), 400
+    return jsonify(creer_utilisateurs(lst)), 200
 
 
 @controllers_utilisateurs.route("/<int:user_id>/ordre_assos", methods=["POST"])

@@ -37,6 +37,7 @@ function trouverErreurs(utilisateur, occurrences) {
         if (!utilisateur[nom].trim()) erreurs[nom] = "Obligatoire";
     });
 
+    if (utilisateur.refus) erreurs.nom_utilisateur ??= utilisateur.refus;
     if (utilisateur.pris_par) erreurs.nom_utilisateur ??= `Déjà pris par ${utilisateur.pris_par}`;
     if (occurrences[simplifier(utilisateur.nom_utilisateur)] > 1) {
         erreurs.nom_utilisateur ??= "En double dans la liste";
@@ -52,7 +53,12 @@ function trouverErreurs(utilisateur, occurrences) {
 
 function LigneUtilisateur({ utilisateur, erreurs, onModifier, onRetirer }) {
     const handleChange = ({ target: { name, value } }) => {
-        onModifier({ ...utilisateur, [name]: value, ...(name === "nom_utilisateur" && { pris_par: null }) });
+        onModifier({
+            ...utilisateur,
+            refus: null,
+            [name]: value,
+            ...(name === "nom_utilisateur" && { pris_par: null }),
+        });
     };
 
     return (
@@ -101,7 +107,7 @@ function LigneUtilisateur({ utilisateur, erreurs, onModifier, onRetirer }) {
     );
 }
 
-function TableauImport({ utilisateurs, setUtilisateurs, onConfirmer, enCours }) {
+function TableauImport({ utilisateurs, setUtilisateurs, onCreer, enCours }) {
     const occurrences = {};
     utilisateurs.forEach((u) => {
         const nom = simplifier(u.nom_utilisateur);
@@ -111,7 +117,9 @@ function TableauImport({ utilisateurs, setUtilisateurs, onConfirmer, enCours }) 
         utilisateur,
         erreurs: trouverErreurs(utilisateur, occurrences),
     }));
-    const nbACorriger = lignes.filter(({ erreurs }) => Object.keys(erreurs).length > 0).length;
+    const valides = lignes.filter(({ erreurs }) => Object.keys(erreurs).length === 0).map((l) => l.utilisateur);
+    const nbACorriger = lignes.length - valides.length;
+    const pluriel = valides.length > 1 ? "s" : "";
 
     return (
         <Card className="shadow-sm">
@@ -151,8 +159,8 @@ function TableauImport({ utilisateurs, setUtilisateurs, onConfirmer, enCours }) 
                         {utilisateurs.length} élève{utilisateurs.length > 1 && "s"}
                         {nbACorriger > 0 && `, ${nbACorriger} à corriger ou à retirer`}
                     </span>
-                    <Button variant="primary" onClick={onConfirmer} disabled={nbACorriger > 0 || enCours}>
-                        {enCours ? "Création..." : "Confirmer"}
+                    <Button variant="primary" onClick={() => onCreer(valides)} disabled={!valides.length || enCours}>
+                        {enCours ? "Création..." : `Créer ${valides.length} compte${pluriel}`}
                     </Button>
                 </div>
             </Card.Body>
@@ -164,6 +172,7 @@ export default function UserCreation() {
     // State for CSV Upload
     const [file, setFile] = useState();
     const [verifList, setVerifList] = useState([]);
+    const [nbCrees, setNbCrees] = useState(null);
 
     const processMutation = useMutation({
         mutationFn: async () => {
@@ -171,6 +180,7 @@ export default function UserCreation() {
             return await processList(data);
         },
         onSuccess: (list) => {
+            setNbCrees(null);
             setVerifList(
                 list
                     .sort((a, b) => a.nom_utilisateur.localeCompare(b.nom_utilisateur))
@@ -180,11 +190,17 @@ export default function UserCreation() {
     });
 
     const createMutation = useMutation({
-        mutationFn: async () => {
-            return await createBulk({ list: verifList });
-        },
-        onSuccess: () => {
-            console.log("success");
+        mutationFn: (list) => createBulk({ list }),
+        onSuccess: (bilan) => {
+            if (!bilan) return;
+            const crees = new Set(bilan.crees.map(({ id }) => id));
+            const refus = new Map(bilan.refuses.map(({ id, raison }) => [id, raison]));
+            setNbCrees(crees.size);
+            setVerifList((liste) =>
+                liste
+                    .filter(({ id }) => !crees.has(id))
+                    .map((u) => (refus.has(u.id) ? { ...u, refus: refus.get(u.id) } : u)),
+            );
         },
     });
 
@@ -456,13 +472,29 @@ export default function UserCreation() {
                 </Card>
             </Col>
 
+            {nbCrees !== null && (
+                <Col md={12}>
+                    <Alert
+                        variant={nbCrees ? "success" : "warning"}
+                        className="mb-0"
+                        onClose={() => setNbCrees(null)}
+                        dismissible
+                    >
+                        {nbCrees === 0 && "Aucun compte créé."}
+                        {nbCrees === 1 && "1 compte créé."}
+                        {nbCrees > 1 && `${nbCrees} comptes créés.`}
+                        {verifList.length > 0 && " Les élèves encore dans le tableau n'ont pas de compte."}
+                    </Alert>
+                </Col>
+            )}
+
             {/* Section: Verification Table */}
             {verifList.length > 0 && (
                 <Col md={12}>
                     <TableauImport
                         utilisateurs={verifList}
                         setUtilisateurs={setVerifList}
-                        onConfirmer={() => createMutation.mutate()}
+                        onCreer={createMutation.mutate}
                         enCours={createMutation.isPending}
                     />
                 </Col>

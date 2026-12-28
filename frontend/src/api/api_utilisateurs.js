@@ -21,8 +21,9 @@ export const processList = (data) => {
 };
 
 /**
- * Crée en lot une liste d'utilisateurs préalablement vérifiée via `processList`.
- * @param {{ list: Array<object> }} data
+ * Crée en lot une liste d'utilisateurs préalablement vérifiée via `processList`. Les lignes invalides sont ignorées.
+ * @param {{ list: Array<object> }} data - Utilisateurs avec un `id` de ligne, repris dans le bilan
+ * @returns {Promise<{ crees: Array<{ id, utilisateur_id }>, refuses: Array<{ id, raison }> }>}
  */
 export const createBulk = createApiPost(`${UTILISATEUR_BASE_URL}/create_bulk`);
 

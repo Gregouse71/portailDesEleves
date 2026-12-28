@@ -1,8 +1,12 @@
 import csv
 import io
+import re
 import unicodedata
 from collections import Counter
 
+from sqlalchemy.exc import DataError, IntegrityError
+
+from app import db
 from app.models.models_utilisateurs import Utilisateur
 
 LETTRE_PAR_CYCLE = {"ast": "a", "isup": "i"}
@@ -76,8 +80,45 @@ def utilisateurs_par_nom() -> dict[str, str]:
     return {simplifier(nom_utilisateur): f"{prenom} {nom}" for nom_utilisateur, prenom, nom in lignes}
 
 
-def noms_utilisateur_en_double(noms_utilisateur: list[str]) -> list[str]:
-    """Noms présents plusieurs fois dans la liste, ou déjà pris en base"""
+def _preparer_utilisateur(ligne: dict) -> Utilisateur:
+    champs = ["nom_utilisateur", "prenom", "nom", "promotion", "email", "cycle"]
+    valeurs = {champ: str(ligne.get(champ) or "").strip() for champ in champs}
+    manquants = [champ for champ, valeur in valeurs.items() if not valeur]
+    if manquants:
+        raise ValueError(f"Champs manquants : {', '.join(manquants)}")
+    if not re.fullmatch(r"[0-9]{2}", valeurs["promotion"]):
+        raise ValueError(f"Promotion invalide : {valeurs['promotion']}")
+
+    valeurs["email"] = simplifier(valeurs["email"])
+    utilisateur = Utilisateur(**valeurs, mot_de_passe_en_clair="1111")
+    utilisateur.mot_de_passe = "1111"  # Empecher toute connexion avant reinitialisation du mot de passe
+    return utilisateur
+
+
+def creer_utilisateurs(lignes: list[dict]) -> dict[str, list[dict]]:
+    """
+    Crée les comptes des lignes valides. Une ligne refusée n'empêche pas la création des autres.
+    :param lignes: Champs de l'utilisateur, et un "id" choisi par l'appelant pour retrouver la ligne dans le bilan
+    :return: {"crees": [{"id", "utilisateur_id"}], "refuses": [{"id", "raison"}]}
+    """
     pris = utilisateurs_par_nom()
-    occurrences = Counter(simplifier(nom) for nom in noms_utilisateur)
-    return sorted({nom for nom in noms_utilisateur if occurrences[simplifier(nom)] > 1 or simplifier(nom) in pris})
+    occurrences = Counter(simplifier(str(ligne.get("nom_utilisateur") or "")) for ligne in lignes)
+    crees, refuses = [], []
+    for ligne in lignes:
+        try:
+            utilisateur = _preparer_utilisateur(ligne)
+            nom = simplifier(utilisateur.nom_utilisateur)
+            if nom in pris:
+                raise ValueError(f"Déjà pris par {pris[nom]}")
+            if occurrences[nom] > 1:
+                raise ValueError("En double dans la liste")
+            with db.session.begin_nested():
+                db.session.add(utilisateur)
+        except ValueError as e:
+            refuses.append({"id": ligne.get("id"), "raison": str(e)})
+        except (IntegrityError, DataError):
+            refuses.append({"id": ligne.get("id"), "raison": "Refusé par la base de données"})
+        else:
+            crees.append({"id": ligne.get("id"), "utilisateur_id": utilisateur.id})
+    db.session.commit()
+    return {"crees": crees, "refuses": refuses}

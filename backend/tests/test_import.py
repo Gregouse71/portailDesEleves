@@ -126,21 +126,63 @@ class TestProcessList:
 
 
 class TestCreateBulk:
-    def creer(self, client, *noms):
-        eleve = {"prenom": "Zoé", "nom": "Martin", "promotion": "25", "email": "zoé@example.com", "cycle": "ic"}
-        return client.post("/api/users/create_bulk", json={"list": [{"nom_utilisateur": n, **eleve} for n in noms]})
+    ELEVE = {"prenom": "Zoé", "nom": "Martin", "promotion": "25", "email": "zoé@example.com", "cycle": "ic"}
+
+    def creer(self, client_factory, *lignes):
+        liste = [{**self.ELEVE, "id": i, **ligne} for i, ligne in enumerate(lignes)]
+        with client_factory() as client:
+            return client.post("/api/users/create_bulk", json={"list": liste})
 
     def test_creation(self, app, db_with_users, client_factory_admin):
-        with client_factory_admin() as admin:
-            assert self.creer(admin, "25martin", "25martin2").status_code == 200
+        r = self.creer(client_factory_admin, {"nom_utilisateur": "25martin"}, {"nom_utilisateur": "25martin2"})
+        assert r.status_code == 200
+        assert r.json["refuses"] == []
         crees = Utilisateur.query.filter(Utilisateur.nom_utilisateur.like("25martin%")).all()
-        assert [u.email for u in crees] == ["zoe@example.com"] * 2
+        assert r.json["crees"] == [{"id": i, "utilisateur_id": u.id} for i, u in enumerate(crees)]
+        assert [(u.email, u.prenom, u.mot_de_passe) for u in crees] == [("zoe@example.com", "Zoé", "1111")] * 2
 
-    @pytest.mark.parametrize("noms", [["25martin", "25Martin"], ["25petit", "23imbert"], ["25petit", "23Imbért"]])
-    def test_doublons_refuses(self, app, db_with_users, client_factory_admin, noms):
+    @pytest.mark.parametrize(
+        "ligne, raison",
+        [
+            ({"nom_utilisateur": "23Imbért"}, "Déjà pris par Jules Imbert"),
+            ({"nom": " ", "cycle": None}, "Champs manquants : nom, cycle"),
+            ({"promotion": "2025"}, "Promotion invalide : 2025"),
+            ({"email": "zoe"}, "Mail invalide"),
+            ({"cycle": "icc"}, "Cycle invalide"),
+            ({"nom": "Martin😀"}, "Nom de famille invalide"),
+        ],
+    )
+    def test_ligne_refusee_sans_bloquer_les_autres(self, app, db_with_users, client_factory_admin, ligne, raison):
         avant = Utilisateur.query.count()
-        with client_factory_admin() as admin:
-            r = self.creer(admin, *noms)
+        lignes = [
+            {"nom_utilisateur": "25avant"},
+            {"nom_utilisateur": "25refus", **ligne},
+            {"nom_utilisateur": "25apres"},
+        ]
+        r = self.creer(client_factory_admin, *lignes)
+        assert r.status_code == 200
+        assert [c["id"] for c in r.json["crees"]] == [0, 2]
+        assert [c["id"] for c in r.json["refuses"]] == [1]
+        assert raison in r.json["refuses"][0]["raison"]
+        assert Utilisateur.query.count() == avant + 2
+
+    def test_doublons_de_la_liste_tous_refuses(self, app, db_with_users, client_factory_admin):
+        r = self.creer(client_factory_admin, *({"nom_utilisateur": n} for n in ["25martin", "25Martin", "25petit"]))
+        assert [c["id"] for c in r.json["crees"]] == [2]
+        assert [c["raison"] for c in r.json["refuses"]] == ["En double dans la liste"] * 2
+
+    def test_refus_de_la_base(self, app, db_with_users, client_factory_admin, monkeypatch):
+        """Compte créé par quelqu'un d'autre entre la vérification et l'enregistrement"""
+        monkeypatch.setattr("app.services.services_import.utilisateurs_par_nom", dict)
+        r = self.creer(client_factory_admin, *({"nom_utilisateur": n} for n in ["25avant", "23imbert", "25apres"]))
+        assert [c["id"] for c in r.json["crees"]] == [0, 2]
+        assert r.json["refuses"] == [{"id": 1, "raison": "Refusé par la base de données"}]
+        assert Utilisateur.query.filter(Utilisateur.nom_utilisateur.in_(["25avant", "25apres"])).count() == 2
+
+    def test_liste_vide(self, app, db_with_admin, client_factory_admin):
+        r = self.creer(client_factory_admin)
         assert r.status_code == 400
-        assert noms[1] in r.json["message"]
-        assert Utilisateur.query.count() == avant
+        assert r.json["message"]
+
+    def test_reserve_aux_superutilisateurs(self, app, db_with_users, client_factory_user_win):
+        assert self.creer(client_factory_user_win, {"nom_utilisateur": "25martin"}).status_code == 403
