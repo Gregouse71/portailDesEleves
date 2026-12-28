@@ -24,6 +24,7 @@ from app.services.services_utilisateurs import (
     obtenir_chemin,
 )
 from app.services.services_import import (
+    associer_photos,
     creer_utilisateurs,
     generer_nom_utilisateur,
     lire_csv,
@@ -705,6 +706,30 @@ def add_many_users():
     if not lst:
         return jsonify({"message": "La liste est vide."}), 400
     return jsonify(creer_utilisateurs(lst)), 200
+
+
+@controllers_utilisateurs.post("/associer_photos")
+@login_required
+@superutilisateur_required
+def route_associer_photos():
+    return jsonify(associer_photos(request.json.get("noms") or [])), 200
+
+
+@controllers_utilisateurs.post("/<int:user_id>/photo_profil")
+@login_required
+@superutilisateur_required
+def ajouter_photo_profil(user_id: int):
+    """
+    Enregistre la photo de profil officielle d'un utilisateur, qu'il ne pourra pas supprimer.
+    """
+    if get_utilisateur(user_id) is None:
+        return jsonify({"message": "Utilisateur introuvable."}), 404
+
+    media = upload_media("utilisateurs", file=request.files.get("photo"), user_id=user_id, protege=True)
+    if media is None:
+        return jsonify({"message": "Format non accepté : il faut une image PNG, JPG ou GIF."}), 400
+    set_user_photo(user_id, media.id)
+    return jsonify({"photo": media.file_path}), 200
 
 
 @controllers_utilisateurs.route("/<int:user_id>/ordre_assos", methods=["POST"])

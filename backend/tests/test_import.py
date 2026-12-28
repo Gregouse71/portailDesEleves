@@ -2,8 +2,10 @@ import io
 
 import pytest
 
+from app.models.models_media import ElementMedia
 from app.models.models_utilisateurs import Utilisateur
 from app.services.services_import import generer_nom_utilisateur, lire_csv
+from config import Config
 
 COLONNES = ["promo", "nom", "prenom", "email", "cycle"]
 CSV = "Promo,Nom,Prenom,Email,Cycle\n25,Lefèvre,Zoé,zoe.lefevre@example.com,IC\n"
@@ -186,3 +188,70 @@ class TestCreateBulk:
 
     def test_reserve_aux_superutilisateurs(self, app, db_with_users, client_factory_user_win):
         assert self.creer(client_factory_user_win, {"nom_utilisateur": "25martin"}).status_code == 403
+
+
+class TestPhotos:
+    @pytest.fixture()
+    def eleves(self, app, db_with_users):
+        """Deux homonymes (Jean Dupont), et un nom composé avec accents"""
+        db, _ = db_with_users
+        for nom_utilisateur, prenom, nom in [
+            ("24dupont", "Jean", "Dupont"),
+            ("25dupont", "Jean", "Dupont"),
+            ("a25delatour", "Jean-Noël", "De La Tour"),
+        ]:
+            db.session.add(Utilisateur(nom_utilisateur, prenom, nom, "25", "a@example.com", "ic", "1234"))
+        db.session.commit()
+
+    def associer(self, client_factory, *noms):
+        with client_factory() as client:
+            return client.post("/api/users/associer_photos", json={"noms": noms})
+
+    @pytest.mark.parametrize(
+        "nom_fichier, attendu",
+        [
+            ("IMBERT_jules.jpg", "23imbert"),
+            ("Imbért jules.JPEG", "23imbert"),
+            ("23imbert.png", "23imbert"),
+            ("DE LA TOUR_jean noel.jpg", "a25delatour"),
+            ("25dupont.jpg", "25dupont"),
+        ],
+    )
+    def test_eleve_trouve(self, eleves, client_factory_admin, nom_fichier, attendu):
+        (association,) = self.associer(client_factory_admin, nom_fichier).json
+        assert association["utilisateur"]["nom_utilisateur"] == attendu
+        assert association["probleme"] is None
+
+    def test_eleve_non_devine(self, eleves, client_factory_admin):
+        r = self.associer(client_factory_admin, "DUPONT_jean.jpg", "IMG_12.jpg", "???.jpg")
+        assert [a["utilisateur"] for a in r.json] == [None] * 3
+        assert [a["probleme"] for a in r.json] == ["Plusieurs élèves portent ce nom"] + ["Aucun élève trouvé"] * 2
+
+    def envoyer(self, client_factory, user_id, nom_fichier="IMBERT_jules.jpg"):
+        with client_factory() as client:
+            return client.post(
+                f"/api/users/{user_id}/photo_profil", data={"photo": (io.BytesIO(b"image"), nom_fichier)}
+            )
+
+    def test_envoi(self, app, db_with_users, client_factory_admin, monkeypatch, tmp_path):
+        monkeypatch.setattr(Config, "UPLOAD_BASE_FOLDER", str(tmp_path))
+        jules = Utilisateur.query.filter_by(nom_utilisateur="23imbert").one()
+        r = self.envoyer(client_factory_admin, jules.id)
+        assert r.status_code == 200
+        assert jules.get_photo_file() == r.json["photo"]
+        assert (tmp_path / r.json["photo"]).read_bytes() == b"image"
+        media = ElementMedia.query.get(jules.photo_id)
+        assert media.protege
+        assert media.utilisateur_id == jules.id
+
+    def test_envoi_refuse(self, app, db_with_users, client_factory_admin):
+        jules = Utilisateur.query.filter_by(nom_utilisateur="23imbert").one()
+        r = self.envoyer(client_factory_admin, jules.id, "photo.heic")
+        assert r.status_code == 400
+        assert "Format non accepté" in r.json["message"]
+        assert jules.photo_id is None
+        assert self.envoyer(client_factory_admin, 9999).status_code == 404
+
+    def test_reserve_aux_superutilisateurs(self, app, db_with_users, client_factory_user_win):
+        assert self.associer(client_factory_user_win, "IMBERT_jules.jpg").status_code == 403
+        assert self.envoyer(client_factory_user_win, 1).status_code == 403

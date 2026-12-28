@@ -28,6 +28,26 @@ export const processList = (data) => {
 export const createBulk = createApiPost(`${UTILISATEUR_BASE_URL}/create_bulk`);
 
 /**
+ * Cherche à quel utilisateur correspond chaque photo, d'après le nom du fichier.
+ * @param {{ noms: Array<string> }} data
+ * @returns {Promise<Array<{ utilisateur: object|null, probleme: string|null }>>} Dans le même ordre que `noms`
+ */
+export const associerPhotos = createApiPost(`${UTILISATEUR_BASE_URL}/associer_photos`);
+
+/**
+ * Enregistre la photo de profil officielle d'un utilisateur, qu'il ne pourra pas supprimer. Lève une erreur en cas d'échec.
+ * @param {number} id_utilisateur
+ * @param {File} photo
+ */
+export const envoyerPhotoProfil = (id_utilisateur, photo) => {
+    const formData = new FormData();
+    formData.append("photo", photo);
+    return createApiPostFormData(`${UTILISATEUR_BASE_URL}/${id_utilisateur}/photo_profil`, { gereParLaPage: true })(
+        formData,
+    );
+};
+
+/**
  * Ajoute manuellement un nouvel utilisateur avec sa photo de profil.
  * @param {string} nomUtilisateur - Identifiant de connexion
  * @param {string} email - Adresse email

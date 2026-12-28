@@ -1,8 +1,9 @@
 import csv
 import io
+import os
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 
 from sqlalchemy.exc import DataError, IntegrityError
 
@@ -122,3 +123,33 @@ def creer_utilisateurs(lignes: list[dict]) -> dict[str, list[dict]]:
             crees.append({"id": ligne.get("id"), "utilisateur_id": utilisateur.id})
     db.session.commit()
     return {"crees": crees, "refuses": refuses}
+
+
+def _cle_photo(texte: str) -> str:
+    return "".join(c for c in simplifier(texte) if c.isalnum())
+
+
+def associer_photos(noms_fichiers: list[str]) -> list[dict]:
+    """
+    Cherche l'utilisateur de chaque photo, nommée « NOM_prenom » ou avec le nom d'utilisateur.
+    Les accents, majuscules, espaces et tirets sont ignorés. En cas d'homonymes, aucun n'est choisi.
+    :return: Une association {"utilisateur", "probleme"} par nom de fichier, dans le même ordre
+    """
+    candidats_par_cle = defaultdict(set)
+    for utilisateur in Utilisateur.query.filter_by(est_visible=True):
+        candidats_par_cle[_cle_photo(utilisateur.nom + utilisateur.prenom)].add(utilisateur)
+        candidats_par_cle[_cle_photo(utilisateur.nom_utilisateur)].add(utilisateur)
+
+    associations = []
+    for nom_fichier in noms_fichiers:
+        candidats = candidats_par_cle.get(_cle_photo(os.path.splitext(nom_fichier)[0]), set())
+        if len(candidats) == 1:
+            (utilisateur,) = candidats
+            champs = ["id", "nom_utilisateur", "prenom", "nom", "promotion", "cycle"]
+            infos = {champ: getattr(utilisateur, champ) for champ in champs}
+            infos["photo"] = utilisateur.get_photo_file()
+            associations.append({"utilisateur": infos, "probleme": None})
+        else:
+            probleme = "Plusieurs élèves portent ce nom" if candidats else "Aucun élève trouvé"
+            associations.append({"utilisateur": None, "probleme": probleme})
+    return associations
