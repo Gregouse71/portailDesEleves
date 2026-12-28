@@ -184,6 +184,14 @@ export default function UserCreation() {
                             Importez une liste d&apos;utilisateurs via un fichier CSV pour les traiter en lot. Une fois
                             importé, les utilisateurs à créer sont affichées avant d&apos;être modifiés puis validés.
                         </Card.Text>
+                        <Card.Text className="text-muted">
+                            Colonnes attendues : Promo, Nom, Prenom, Email, Cycle.
+                        </Card.Text>
+                        {processMutation.isError && (
+                            <Alert variant="danger">
+                                <ExclamationCircle className="me-2" /> {processMutation.error.message}
+                            </Alert>
+                        )}
                         <Form
                             onSubmit={(e) => {
                                 e.preventDefault();

@@ -17,7 +17,7 @@ const UTILISATEUR_BASE_URL = `${API_BASE_URL}/users`;
 export const processList = (data) => {
     const formData = new FormData();
     formData.append("file", data.file);
-    return createApiPostFormData(`${UTILISATEUR_BASE_URL}/process_list`)(formData);
+    return createApiPostFormData(`${UTILISATEUR_BASE_URL}/process_list`, { gereParLaPage: true })(formData);
 };
 
 /**

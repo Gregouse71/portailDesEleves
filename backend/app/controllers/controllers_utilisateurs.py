@@ -2,8 +2,6 @@ from flask import Blueprint, request, jsonify, abort
 from flask_login import login_required, current_user
 from sqlalchemy import desc, asc, case
 from datetime import date
-import csv
-import io
 
 from app import db
 from app.extensions import limiter
@@ -25,6 +23,7 @@ from app.services.services_utilisateurs import (
     obtenir_famille,
     obtenir_chemin,
 )
+from app.services.services_import import lire_csv
 from app.services.services_media import upload_media, delete_media
 from app.models.models_utilisateurs import Utilisateur
 from app.models.models_associations import AssociationMembre, AssociationMandat
@@ -663,19 +662,26 @@ def process_list_utilisateurs():
     file = request.files.get("file")
 
     if not file:
-        abort(400)
+        return jsonify({"message": "Aucun fichier reçu."}), 400
 
-    stream = io.StringIO(file.read().decode("UTF8"), newline=None)
-    reader = csv.DictReader(stream)
+    try:
+        lignes = lire_csv(file.read(), ["promo", "nom", "prenom", "email", "cycle"])
+    except ValueError as e:
+        return jsonify({"message": str(e)}), 400
 
-    users = []
-    for row in reader:
-        print(row)
-        uid = row["Promo"] + row["Nom"].lower()
-        user = Utilisateur(uid, row["Prenom"], row["Nom"], row["Promo"], row["Email"], row["Cycle"], "1111")
-        users.append(user)
-
-    return jsonify([u.to_dict() for u in users]), 200
+    return jsonify(
+        [
+            {
+                "nom_utilisateur": ligne["promo"] + ligne["nom"].lower(),
+                "prenom": ligne["prenom"],
+                "nom": ligne["nom"],
+                "promotion": ligne["promo"],
+                "email": ligne["email"],
+                "cycle": ligne["cycle"].lower(),
+            }
+            for ligne in lignes
+        ]
+    ), 200
 
 
 @controllers_utilisateurs.post("/create_bulk")
