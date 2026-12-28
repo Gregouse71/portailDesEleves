@@ -10,9 +10,19 @@ import {
     JournalBookmark,
     CheckCircle,
     ExclamationCircle,
+    Trash,
 } from "react-bootstrap-icons";
 import { ajouterUtilisateur, createBulk, processList } from "../../api/api_utilisateurs";
 import { useMutation } from "@tanstack/react-query";
+
+const CHAMPS = [
+    { nom: "nom_utilisateur", titre: "Utilisateur", largeur: 150 },
+    { nom: "prenom", titre: "Prénom", largeur: 140 },
+    { nom: "nom", titre: "Nom", largeur: 140 },
+    { nom: "email", titre: "Email", largeur: 270, type: "email" },
+    { nom: "promotion", titre: "Promo", largeur: 100 },
+    { nom: "cycle", titre: "Cycle", largeur: 130, choix: ["ic", "ast", "vs", "ev", "isup", "de"] },
+];
 
 const simplifier = (texte) =>
     texte
@@ -21,78 +31,132 @@ const simplifier = (texte) =>
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "");
 
-function Utilisateur({ user, setUser, enDouble }) {
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setUser({ ...user, [name]: value, ...(name === "nom_utilisateur" && { pris_par: null }) });
+function trouverErreurs(utilisateur, occurrences) {
+    const erreurs = {};
+    CHAMPS.forEach(({ nom }) => {
+        if (!utilisateur[nom].trim()) erreurs[nom] = "Obligatoire";
+    });
+
+    if (utilisateur.pris_par) erreurs.nom_utilisateur ??= `Déjà pris par ${utilisateur.pris_par}`;
+    if (occurrences[simplifier(utilisateur.nom_utilisateur)] > 1) {
+        erreurs.nom_utilisateur ??= "En double dans la liste";
+    }
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+$/.test(simplifier(utilisateur.email))) {
+        erreurs.email ??= "Adresse invalide";
+    }
+    if (!/^\d{2}$/.test(utilisateur.promotion.trim())) erreurs.promotion ??= "2 chiffres, ex. 25";
+    const cycles = CHAMPS.find(({ nom }) => nom === "cycle").choix;
+    if (!cycles.includes(utilisateur.cycle)) erreurs.cycle ??= `« ${utilisateur.cycle} » inconnu`;
+    return erreurs;
+}
+
+function LigneUtilisateur({ utilisateur, erreurs, onModifier, onRetirer }) {
+    const handleChange = ({ target: { name, value } }) => {
+        onModifier({ ...utilisateur, [name]: value, ...(name === "nom_utilisateur" && { pris_par: null }) });
     };
-    const probleme = user.pris_par ? `Déjà pris par ${user.pris_par}` : enDouble ? "En double dans la liste" : null;
 
     return (
         <tr>
+            {CHAMPS.map(({ nom, titre, type = "text", choix }) => {
+                const commun = {
+                    size: "sm",
+                    name: nom,
+                    value: utilisateur[nom],
+                    onChange: handleChange,
+                    isInvalid: !!erreurs[nom],
+                    "aria-label": titre,
+                };
+                return (
+                    <td key={nom}>
+                        {choix ? (
+                            <Form.Select {...commun} value={choix.includes(utilisateur[nom]) ? utilisateur[nom] : ""}>
+                                <option value="" disabled>
+                                    —
+                                </option>
+                                {choix.map((valeur) => (
+                                    <option key={valeur} value={valeur}>
+                                        {valeur.toUpperCase()}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        ) : (
+                            <Form.Control {...commun} type={type} />
+                        )}
+                        <Form.Control.Feedback type="invalid">{erreurs[nom]}</Form.Control.Feedback>
+                    </td>
+                );
+            })}
             <td>
-                <Form.Control
+                <Button
                     size="sm"
-                    type="text"
-                    name="nom_utilisateur"
-                    value={user.nom_utilisateur || ""}
-                    onChange={handleChange}
-                    placeholder="Nom d'utilisateur"
-                    isInvalid={!!probleme}
-                />
-                <Form.Control.Feedback type="invalid">{probleme}</Form.Control.Feedback>
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="prenom"
-                    value={user.prenom || ""}
-                    onChange={handleChange}
-                    placeholder="Prénom"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="nom"
-                    value={user.nom || ""}
-                    onChange={handleChange}
-                    placeholder="Nom"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="email"
-                    name="email"
-                    value={user.email || ""}
-                    onChange={handleChange}
-                    placeholder="Email"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="promotion"
-                    value={user.promotion || ""}
-                    onChange={handleChange}
-                    placeholder="Promo"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="cycle"
-                    value={user.cycle || ""}
-                    onChange={handleChange}
-                    placeholder="Cycle"
-                />
+                    variant="outline-danger"
+                    onClick={onRetirer}
+                    title="Retirer de la liste"
+                    aria-label={`Retirer ${utilisateur.prenom} ${utilisateur.nom} de la liste`}
+                >
+                    <Trash />
+                </Button>
             </td>
         </tr>
+    );
+}
+
+function TableauImport({ utilisateurs, setUtilisateurs, onConfirmer, enCours }) {
+    const occurrences = {};
+    utilisateurs.forEach((u) => {
+        const nom = simplifier(u.nom_utilisateur);
+        occurrences[nom] = (occurrences[nom] || 0) + 1;
+    });
+    const lignes = utilisateurs.map((utilisateur) => ({
+        utilisateur,
+        erreurs: trouverErreurs(utilisateur, occurrences),
+    }));
+    const nbACorriger = lignes.filter(({ erreurs }) => Object.keys(erreurs).length > 0).length;
+
+    return (
+        <Card className="shadow-sm">
+            <Card.Header className="bg-warning text-dark">
+                <h5 className="mb-0">Vérification des utilisateurs importés</h5>
+            </Card.Header>
+            <Card.Body>
+                <Table responsive hover striped bordered className="mb-0">
+                    <thead>
+                        <tr>
+                            {CHAMPS.map(({ nom, titre, largeur }) => (
+                                <th key={nom} style={{ width: largeur, minWidth: largeur }}>
+                                    {titre}
+                                </th>
+                            ))}
+                            <th style={{ width: 50 }}></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {lignes.map(({ utilisateur, erreurs }) => (
+                            <LigneUtilisateur
+                                key={utilisateur.id}
+                                utilisateur={utilisateur}
+                                erreurs={erreurs}
+                                onModifier={(modifie) =>
+                                    setUtilisateurs((liste) => liste.map((u) => (u.id === modifie.id ? modifie : u)))
+                                }
+                                onRetirer={() =>
+                                    setUtilisateurs((liste) => liste.filter((u) => u.id !== utilisateur.id))
+                                }
+                            />
+                        ))}
+                    </tbody>
+                </Table>
+                <div className="mt-3 d-flex flex-wrap justify-content-end align-items-center gap-3">
+                    <span className={nbACorriger ? "text-danger" : "text-muted"}>
+                        {utilisateurs.length} élève{utilisateurs.length > 1 && "s"}
+                        {nbACorriger > 0 && `, ${nbACorriger} à corriger ou à retirer`}
+                    </span>
+                    <Button variant="primary" onClick={onConfirmer} disabled={nbACorriger > 0 || enCours}>
+                        {enCours ? "Création..." : "Confirmer"}
+                    </Button>
+                </div>
+            </Card.Body>
+        </Card>
     );
 }
 
@@ -101,19 +165,17 @@ export default function UserCreation() {
     const [file, setFile] = useState();
     const [verifList, setVerifList] = useState([]);
 
-    const occurrences = {};
-    verifList.forEach((u) => {
-        const nom = simplifier(u.nom_utilisateur);
-        occurrences[nom] = (occurrences[nom] || 0) + 1;
-    });
-
     const processMutation = useMutation({
         mutationFn: async () => {
             const data = { file };
             return await processList(data);
         },
         onSuccess: (list) => {
-            setVerifList(list);
+            setVerifList(
+                list
+                    .sort((a, b) => a.nom_utilisateur.localeCompare(b.nom_utilisateur))
+                    .map((utilisateur, id) => ({ ...utilisateur, id })),
+            );
         },
     });
 
@@ -397,49 +459,12 @@ export default function UserCreation() {
             {/* Section: Verification Table */}
             {verifList.length > 0 && (
                 <Col md={12}>
-                    <Card className="shadow-sm">
-                        <Card.Header className="bg-warning text-dark">
-                            <h5 className="mb-0">Vérification des utilisateurs importés</h5>
-                        </Card.Header>
-                        <Card.Body>
-                            <Table responsive hover striped bordered className="mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Utilisateur</th>
-                                        <th>Prénom</th>
-                                        <th>Nom</th>
-                                        <th>Email</th>
-                                        <th>Promo</th>
-                                        <th>Cycle</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {[...verifList]
-                                        .sort((a, b) =>
-                                            (a.nom_utilisateur || "").localeCompare(b.nom_utilisateur || ""),
-                                        )
-                                        .map((u, i) => (
-                                            <Utilisateur
-                                                key={i}
-                                                user={u}
-                                                enDouble={occurrences[simplifier(u.nom_utilisateur)] > 1}
-                                                setUser={(updatedUser) =>
-                                                    setVerifList((prev) =>
-                                                        prev.map((e, j) => (j === i ? updatedUser : e)),
-                                                    )
-                                                }
-                                            />
-                                        ))}
-                                </tbody>
-                            </Table>
-                            <div className="mt-3 text-end">
-                                {/* Placeholder for future bulk action if needed */}
-                                <Button variant="primary" onClick={createMutation.mutate}>
-                                    Confirmer
-                                </Button>
-                            </div>
-                        </Card.Body>
-                    </Card>
+                    <TableauImport
+                        utilisateurs={verifList}
+                        setUtilisateurs={setVerifList}
+                        onConfirmer={() => createMutation.mutate()}
+                        enCours={createMutation.isPending}
+                    />
                 </Col>
             )}
         </Row>
