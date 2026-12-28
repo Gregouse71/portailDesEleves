@@ -1,0 +1,47 @@
+.notifications {
+    z-index: 1090; // Au-dessus des fenêtres modales (1055)
+    max-width: 100vw;
+
+    .toast {
+        --couleur-notification: var(--success-color);
+        max-width: 100%;
+        color: var(--text-color);
+        background-color: var(--card-bg);
+        border: 1px solid var(--card-border-color);
+        border-left: 4px solid var(--couleur-notification);
+    }
+
+    .notification-erreur {
+        --couleur-notification: var(--danger-color);
+    }
+
+    .toast-body {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+    }
+
+    .notification-icone {
+        flex-shrink: 0;
+        margin-top: 0.2rem;
+        color: var(--couleur-notification);
+    }
+
+    .notification-message {
+        flex-grow: 1;
+        max-height: 40vh;
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+
+    .notification-fermer {
+        flex-shrink: 0;
+        padding: 0 0.25rem;
+        font-size: 1.25rem;
+        line-height: 1;
+        color: var(--text-color-secondary);
+        background: none;
+        border: none;
+    }
+}
