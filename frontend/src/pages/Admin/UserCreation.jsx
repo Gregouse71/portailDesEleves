@@ -10,79 +10,161 @@ import {
     JournalBookmark,
     CheckCircle,
     ExclamationCircle,
+    Trash,
 } from "react-bootstrap-icons";
 import { ajouterUtilisateur, createBulk, processList } from "../../api/api_utilisateurs";
 import { useMutation } from "@tanstack/react-query";
 
-function Utilisateur({ user, setUser }) {
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setUser({ ...user, [name]: value });
+const CHAMPS = [
+    { nom: "nom_utilisateur", titre: "Utilisateur", largeur: 150 },
+    { nom: "prenom", titre: "Prénom", largeur: 140 },
+    { nom: "nom", titre: "Nom", largeur: 140 },
+    { nom: "email", titre: "Email", largeur: 270, type: "email" },
+    { nom: "promotion", titre: "Promo", largeur: 100 },
+    { nom: "cycle", titre: "Cycle", largeur: 130, choix: ["ic", "ast", "vs", "ev", "isup", "de"] },
+];
+
+const simplifier = (texte) =>
+    texte
+        .trim()
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+function trouverErreurs(utilisateur, occurrences) {
+    const erreurs = {};
+    CHAMPS.forEach(({ nom }) => {
+        if (!utilisateur[nom].trim()) erreurs[nom] = "Obligatoire";
+    });
+
+    if (utilisateur.refus) erreurs.nom_utilisateur ??= utilisateur.refus;
+    if (utilisateur.pris_par) erreurs.nom_utilisateur ??= `Déjà pris par ${utilisateur.pris_par}`;
+    if (occurrences[simplifier(utilisateur.nom_utilisateur)] > 1) {
+        erreurs.nom_utilisateur ??= "En double dans la liste";
+    }
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]+$/.test(simplifier(utilisateur.email))) {
+        erreurs.email ??= "Adresse invalide";
+    }
+    if (!/^\d{2}$/.test(utilisateur.promotion.trim())) erreurs.promotion ??= "2 chiffres, ex. 25";
+    const cycles = CHAMPS.find(({ nom }) => nom === "cycle").choix;
+    if (!cycles.includes(utilisateur.cycle)) erreurs.cycle ??= `« ${utilisateur.cycle} » inconnu`;
+    return erreurs;
+}
+
+function LigneUtilisateur({ utilisateur, erreurs, onModifier, onRetirer }) {
+    const handleChange = ({ target: { name, value } }) => {
+        onModifier({
+            ...utilisateur,
+            refus: null,
+            [name]: value,
+            ...(name === "nom_utilisateur" && { pris_par: null }),
+        });
     };
 
     return (
         <tr>
+            {CHAMPS.map(({ nom, titre, type = "text", choix }) => {
+                const commun = {
+                    size: "sm",
+                    name: nom,
+                    value: utilisateur[nom],
+                    onChange: handleChange,
+                    isInvalid: !!erreurs[nom],
+                    "aria-label": titre,
+                };
+                return (
+                    <td key={nom}>
+                        {choix ? (
+                            <Form.Select {...commun} value={choix.includes(utilisateur[nom]) ? utilisateur[nom] : ""}>
+                                <option value="" disabled>
+                                    —
+                                </option>
+                                {choix.map((valeur) => (
+                                    <option key={valeur} value={valeur}>
+                                        {valeur.toUpperCase()}
+                                    </option>
+                                ))}
+                            </Form.Select>
+                        ) : (
+                            <Form.Control {...commun} type={type} />
+                        )}
+                        <Form.Control.Feedback type="invalid">{erreurs[nom]}</Form.Control.Feedback>
+                    </td>
+                );
+            })}
             <td>
-                <Form.Control
+                <Button
                     size="sm"
-                    type="text"
-                    name="nom_utilisateur"
-                    value={user.nom_utilisateur || ""}
-                    onChange={handleChange}
-                    placeholder="Nom d'utilisateur"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="prenom"
-                    value={user.prenom || ""}
-                    onChange={handleChange}
-                    placeholder="Prénom"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="nom"
-                    value={user.nom || ""}
-                    onChange={handleChange}
-                    placeholder="Nom"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="email"
-                    name="email"
-                    value={user.email || ""}
-                    onChange={handleChange}
-                    placeholder="Email"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="promotion"
-                    value={user.promotion || ""}
-                    onChange={handleChange}
-                    placeholder="Promo"
-                />
-            </td>
-            <td>
-                <Form.Control
-                    size="sm"
-                    type="text"
-                    name="cycle"
-                    value={user.cycle || ""}
-                    onChange={handleChange}
-                    placeholder="Cycle"
-                />
+                    variant="outline-danger"
+                    onClick={onRetirer}
+                    title="Retirer de la liste"
+                    aria-label={`Retirer ${utilisateur.prenom} ${utilisateur.nom} de la liste`}
+                >
+                    <Trash />
+                </Button>
             </td>
         </tr>
+    );
+}
+
+function TableauImport({ utilisateurs, setUtilisateurs, onCreer, enCours }) {
+    const occurrences = {};
+    utilisateurs.forEach((u) => {
+        const nom = simplifier(u.nom_utilisateur);
+        occurrences[nom] = (occurrences[nom] || 0) + 1;
+    });
+    const lignes = utilisateurs.map((utilisateur) => ({
+        utilisateur,
+        erreurs: trouverErreurs(utilisateur, occurrences),
+    }));
+    const valides = lignes.filter(({ erreurs }) => Object.keys(erreurs).length === 0).map((l) => l.utilisateur);
+    const nbACorriger = lignes.length - valides.length;
+    const pluriel = valides.length > 1 ? "s" : "";
+
+    return (
+        <Card className="shadow-sm">
+            <Card.Header className="bg-warning text-dark">
+                <h5 className="mb-0">Vérification des utilisateurs importés</h5>
+            </Card.Header>
+            <Card.Body>
+                <Table responsive hover striped bordered className="mb-0">
+                    <thead>
+                        <tr>
+                            {CHAMPS.map(({ nom, titre, largeur }) => (
+                                <th key={nom} style={{ width: largeur, minWidth: largeur }}>
+                                    {titre}
+                                </th>
+                            ))}
+                            <th style={{ width: 50 }}></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {lignes.map(({ utilisateur, erreurs }) => (
+                            <LigneUtilisateur
+                                key={utilisateur.id}
+                                utilisateur={utilisateur}
+                                erreurs={erreurs}
+                                onModifier={(modifie) =>
+                                    setUtilisateurs((liste) => liste.map((u) => (u.id === modifie.id ? modifie : u)))
+                                }
+                                onRetirer={() =>
+                                    setUtilisateurs((liste) => liste.filter((u) => u.id !== utilisateur.id))
+                                }
+                            />
+                        ))}
+                    </tbody>
+                </Table>
+                <div className="mt-3 d-flex flex-wrap justify-content-end align-items-center gap-3">
+                    <span className={nbACorriger ? "text-danger" : "text-muted"}>
+                        {utilisateurs.length} élève{utilisateurs.length > 1 && "s"}
+                        {nbACorriger > 0 && `, ${nbACorriger} à corriger ou à retirer`}
+                    </span>
+                    <Button variant="primary" onClick={() => onCreer(valides)} disabled={!valides.length || enCours}>
+                        {enCours ? "Création..." : `Créer ${valides.length} compte${pluriel}`}
+                    </Button>
+                </div>
+            </Card.Body>
+        </Card>
     );
 }
 
@@ -90,6 +172,7 @@ export default function UserCreation() {
     // State for CSV Upload
     const [file, setFile] = useState();
     const [verifList, setVerifList] = useState([]);
+    const [nbCrees, setNbCrees] = useState(null);
 
     const processMutation = useMutation({
         mutationFn: async () => {
@@ -97,16 +180,27 @@ export default function UserCreation() {
             return await processList(data);
         },
         onSuccess: (list) => {
-            setVerifList(list);
+            setNbCrees(null);
+            setVerifList(
+                list
+                    .sort((a, b) => a.nom_utilisateur.localeCompare(b.nom_utilisateur))
+                    .map((utilisateur, id) => ({ ...utilisateur, id })),
+            );
         },
     });
 
     const createMutation = useMutation({
-        mutationFn: async () => {
-            return await createBulk({ list: verifList });
-        },
-        onSuccess: () => {
-            console.log("success");
+        mutationFn: (list) => createBulk({ list }),
+        onSuccess: (bilan) => {
+            if (!bilan) return;
+            const crees = new Set(bilan.crees.map(({ id }) => id));
+            const refus = new Map(bilan.refuses.map(({ id, raison }) => [id, raison]));
+            setNbCrees(crees.size);
+            setVerifList((liste) =>
+                liste
+                    .filter(({ id }) => !crees.has(id))
+                    .map((u) => (refus.has(u.id) ? { ...u, refus: refus.get(u.id) } : u)),
+            );
         },
     });
 
@@ -184,6 +278,16 @@ export default function UserCreation() {
                             Importez une liste d&apos;utilisateurs via un fichier CSV pour les traiter en lot. Une fois
                             importé, les utilisateurs à créer sont affichées avant d&apos;être modifiés puis validés.
                         </Card.Text>
+                        <Card.Text className="text-muted">
+                            Colonnes attendues : Promo, Nom, Prenom, Email, Cycle. Une colonne Nom_utilisateur est
+                            possible : si elle est absente ou vide, le nom est créé automatiquement (25dupont, a25dupont
+                            pour un AST, i25dupont pour un ISUP).
+                        </Card.Text>
+                        {processMutation.isError && (
+                            <Alert variant="danger">
+                                <ExclamationCircle className="me-2" /> {processMutation.error.message}
+                            </Alert>
+                        )}
                         <Form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -368,51 +472,31 @@ export default function UserCreation() {
                 </Card>
             </Col>
 
+            {nbCrees !== null && (
+                <Col md={12}>
+                    <Alert
+                        variant={nbCrees ? "success" : "warning"}
+                        className="mb-0"
+                        onClose={() => setNbCrees(null)}
+                        dismissible
+                    >
+                        {nbCrees === 0 && "Aucun compte créé."}
+                        {nbCrees === 1 && "1 compte créé."}
+                        {nbCrees > 1 && `${nbCrees} comptes créés.`}
+                        {verifList.length > 0 && " Les élèves encore dans le tableau n'ont pas de compte."}
+                    </Alert>
+                </Col>
+            )}
+
             {/* Section: Verification Table */}
             {verifList.length > 0 && (
                 <Col md={12}>
-                    <Card className="shadow-sm">
-                        <Card.Header className="bg-warning text-dark">
-                            <h5 className="mb-0">Vérification des utilisateurs importés</h5>
-                        </Card.Header>
-                        <Card.Body>
-                            <Table responsive hover striped bordered className="mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Utilisateur</th>
-                                        <th>Prénom</th>
-                                        <th>Nom</th>
-                                        <th>Email</th>
-                                        <th>Promo</th>
-                                        <th>Cycle</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {[...verifList]
-                                        .sort((a, b) =>
-                                            (a.nom_utilisateur || "").localeCompare(b.nom_utilisateur || ""),
-                                        )
-                                        .map((u, i) => (
-                                            <Utilisateur
-                                                key={i}
-                                                user={u}
-                                                setUser={(updatedUser) =>
-                                                    setVerifList((prev) =>
-                                                        prev.map((e, j) => (j === i ? updatedUser : e)),
-                                                    )
-                                                }
-                                            />
-                                        ))}
-                                </tbody>
-                            </Table>
-                            <div className="mt-3 text-end">
-                                {/* Placeholder for future bulk action if needed */}
-                                <Button variant="primary" onClick={createMutation.mutate}>
-                                    Confirmer
-                                </Button>
-                            </div>
-                        </Card.Body>
-                    </Card>
+                    <TableauImport
+                        utilisateurs={verifList}
+                        setUtilisateurs={setVerifList}
+                        onCreer={createMutation.mutate}
+                        enCours={createMutation.isPending}
+                    />
                 </Col>
             )}
         </Row>

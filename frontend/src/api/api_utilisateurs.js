@@ -17,14 +17,35 @@ const UTILISATEUR_BASE_URL = `${API_BASE_URL}/users`;
 export const processList = (data) => {
     const formData = new FormData();
     formData.append("file", data.file);
-    return createApiPostFormData(`${UTILISATEUR_BASE_URL}/process_list`)(formData);
+    return createApiPostFormData(`${UTILISATEUR_BASE_URL}/process_list`, { gereParLaPage: true })(formData);
 };
 
 /**
- * Crée en lot une liste d'utilisateurs préalablement vérifiée via `processList`.
- * @param {{ list: Array<object> }} data
+ * Crée en lot une liste d'utilisateurs préalablement vérifiée via `processList`. Les lignes invalides sont ignorées.
+ * @param {{ list: Array<object> }} data - Utilisateurs avec un `id` de ligne, repris dans le bilan
+ * @returns {Promise<{ crees: Array<{ id, utilisateur_id }>, refuses: Array<{ id, raison }> }>}
  */
 export const createBulk = createApiPost(`${UTILISATEUR_BASE_URL}/create_bulk`);
+
+/**
+ * Cherche à quel utilisateur correspond chaque photo, d'après le nom du fichier.
+ * @param {{ noms: Array<string> }} data
+ * @returns {Promise<Array<{ utilisateur: object|null, probleme: string|null }>>} Dans le même ordre que `noms`
+ */
+export const associerPhotos = createApiPost(`${UTILISATEUR_BASE_URL}/associer_photos`);
+
+/**
+ * Enregistre la photo de profil officielle d'un utilisateur, qu'il ne pourra pas supprimer. Lève une erreur en cas d'échec.
+ * @param {number} id_utilisateur
+ * @param {File} photo
+ */
+export const envoyerPhotoProfil = (id_utilisateur, photo) => {
+    const formData = new FormData();
+    formData.append("photo", photo);
+    return createApiPostFormData(`${UTILISATEUR_BASE_URL}/${id_utilisateur}/photo_profil`, { gereParLaPage: true })(
+        formData,
+    );
+};
 
 /**
  * Ajoute manuellement un nouvel utilisateur avec sa photo de profil.
