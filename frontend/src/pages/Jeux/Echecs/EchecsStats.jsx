@@ -55,7 +55,7 @@ export default function EchecsStats() {
             contenu={
                 <>
                     <div className="mb-3">
-                        <Link to="/jeux/echecs">← Retour au lobby</Link>
+                        <Link to="/jeux/echecs" className="see-more-link">← Retour au lobby</Link>
                     </div>
 
                     <div className="echecs-tuiles mb-3">
