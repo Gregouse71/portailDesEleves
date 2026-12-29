@@ -38,16 +38,7 @@ def openid_configuration():
 
 @controllers_oauth.route("/jwks.json")
 def jwks():
-    from joserfc import jwk
-
-    with open("oauthkey.pem", "rb") as f:
-        # Assign a fixed kid to the key
-        key = jwk.import_key(f.read(), "RSA")
-
-    key_dict = key.as_dict(is_private=False)
-    key_dict.update({"kid": "main-key", "use": "sig", "alg": "RS256"})
-
-    return jsonify({"keys": [key_dict]})
+    return jsonify(authorization.resolve_jwks().as_dict(private=False))
 
 
 @controllers_oauth.route("/authorize", methods=["GET", "POST"])
@@ -85,7 +76,10 @@ def issue_token():
         response = authorization.create_token_response()
         return response
     except Exception as e:
-        return str(e), 400
+        import traceback
+
+        traceback.print_exc()
+        return jsonify({"error": "server_error", "error_description": str(e)}), 500
 
 
 @controllers_oauth.route("/userinfo")

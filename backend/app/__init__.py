@@ -104,9 +104,16 @@ def create_app(config: Config):
     require_oauth.register_token_validator(MyBearerTokenValidator())
 
     # OAth2 setup
+    def resolve_jwks():
+        from joserfc import jwk
+
+        with open("oauthkey.pem", "rb") as f:
+            key = jwk.import_key(f.read(), "RSA", {"kid": "main-key", "use": "sig", "alg": "RS256"})
+        return jwk.KeySet([key])
+
     query_client = create_query_client_func(db.session, OAuth2Client)
     save_token = create_save_token_func(db.session, OAuth2Token)
-    authorization.init_app(app, query_client=query_client, save_token=save_token)
+    authorization.init_app(app, query_client=query_client, save_token=save_token, resolve_jwks=resolve_jwks)
     authorization.register_grant(AuthorizationCodeGrant, [OpenIDCode(require_nonce=False), OptionalCodeChallenge()])
 
     from .tasks import demarrer_scheduler

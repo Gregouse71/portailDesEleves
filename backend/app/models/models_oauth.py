@@ -67,12 +67,13 @@ class OpenIDCode(_OpenIDCode):
     def exists_nonce(self, nonce, request):
         return False
 
-    def get_jwt_config(self, grant):
-        with open("oauthkey.pem", "rb") as f:
-            key = f.read()
-        return {"key": key, "alg": "RS256", "iss": "https://eleves.rezal-mdm.com/api/oauth", "kid": "main-key"}
+    def get_client_claims(self, client):
+        return {
+            "iss": "https://eleves.rezal-mdm.com/api/oauth",
+            "aud": [client.get_client_id()],
+        }
 
-    def generate_user_info(self, user, scope):
+    def generate_user_info(self, user, scope, claims):
         user_info = UserInfo(
             sub=str(user.id), name=f"{user.prenom} {user.nom}", preferred_username=user.nom_utilisateur
         )
@@ -83,14 +84,3 @@ class OpenIDCode(_OpenIDCode):
             user_info["given_name"] = user.prenom
             user_info["family_name"] = user.nom
         return user_info
-
-    def generate_id_token(self, token, user, scope, request):
-        nonce = None
-        if hasattr(request, "grant") and hasattr(request.grant, "authorization_code"):
-            nonce = request.grant.authorization_code.get_nonce()
-
-        # OIDC clients like MediaWiki often expect these claims in the id_token itself
-        # to decide whether to allow login or create an account.
-        user_info = self.generate_user_info(user, scope)
-
-        return super().generate_id_token(token, user, scope, request, nonce=nonce, **user_info)
