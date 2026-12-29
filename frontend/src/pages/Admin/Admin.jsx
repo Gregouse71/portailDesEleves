@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import PermissionsManager from "./PermissionsManager";
 import UserCreation from "./UserCreation";
+import PhotosManager from "./PhotosManager";
 import BaptemeManager from "./BaptemeManager";
 
 export default function Admin() {
@@ -12,6 +13,7 @@ export default function Admin() {
     const [baptemeOpen, setBaptemeOpen] = useState(true);
     const [permissionsOpen, setPermissionsOpen] = useState(true);
     const [userCreationOpen, setUserCreationOpen] = useState(true);
+    const [photosOpen, setPhotosOpen] = useState(true);
 
     const sections = [
         { title: "Gestion du baptême", element: BaptemeManager, isOpen: baptemeOpen, trigger: setBaptemeOpen },
@@ -27,6 +29,7 @@ export default function Admin() {
             isOpen: userCreationOpen,
             trigger: setUserCreationOpen,
         },
+        { title: "Ajout de photos de profil", element: PhotosManager, isOpen: photosOpen, trigger: setPhotosOpen },
     ];
 
     return (

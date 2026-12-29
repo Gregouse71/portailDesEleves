@@ -1,9 +1,7 @@
-from flask import Blueprint, request, jsonify, abort
+from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy import desc, asc, case
 from datetime import date
-import csv
-import io
 
 from app import db
 from app.extensions import limiter
@@ -24,6 +22,14 @@ from app.services.services_utilisateurs import (
     get_utilisateur,
     obtenir_famille,
     obtenir_chemin,
+)
+from app.services.services_import import (
+    associer_photos,
+    creer_utilisateurs,
+    generer_nom_utilisateur,
+    lire_csv,
+    simplifier,
+    utilisateurs_par_nom,
 )
 from app.services.services_media import upload_media, delete_media
 from app.models.models_utilisateurs import Utilisateur
@@ -663,19 +669,33 @@ def process_list_utilisateurs():
     file = request.files.get("file")
 
     if not file:
-        abort(400)
+        return jsonify({"message": "Aucun fichier reçu."}), 400
 
-    stream = io.StringIO(file.read().decode("UTF8"), newline=None)
-    reader = csv.DictReader(stream)
+    try:
+        lignes = lire_csv(file.read(), ["promo", "nom", "prenom", "email", "cycle"])
+    except ValueError as e:
+        return jsonify({"message": str(e)}), 400
 
-    users = []
-    for row in reader:
-        print(row)
-        uid = row["Promo"] + row["Nom"].lower()
-        user = Utilisateur(uid, row["Prenom"], row["Nom"], row["Promo"], row["Email"], row["Cycle"], "1111")
-        users.append(user)
-
-    return jsonify([u.to_dict() for u in users]), 200
+    pris = utilisateurs_par_nom()
+    utilisateurs = []
+    for ligne in lignes:
+        nom_utilisateur = (
+            ligne.get("nom_utilisateur")
+            or ligne.get("nom d'utilisateur")
+            or generer_nom_utilisateur(ligne["nom"], ligne["promo"], ligne["cycle"])
+        )
+        utilisateurs.append(
+            {
+                "nom_utilisateur": nom_utilisateur,
+                "pris_par": pris.get(simplifier(nom_utilisateur)),
+                "prenom": ligne["prenom"],
+                "nom": ligne["nom"],
+                "promotion": ligne["promo"],
+                "email": simplifier(ligne["email"]),
+                "cycle": ligne["cycle"].lower(),
+            }
+        )
+    return jsonify(utilisateurs), 200
 
 
 @controllers_utilisateurs.post("/create_bulk")
@@ -684,17 +704,32 @@ def process_list_utilisateurs():
 def add_many_users():
     lst = request.json.get("list")
     if not lst:
-        abort(400)
+        return jsonify({"message": "La liste est vide."}), 400
+    return jsonify(creer_utilisateurs(lst)), 200
 
-    for row in lst:
-        user = Utilisateur(
-            row["nom_utilisateur"], row["prenom"], row["nom"], row["promotion"], row["email"], row["cycle"], "1111"
-        )
-        user.photo = row["nom_utilisateur"] + ".jpg"
-        user.mot_de_passe = "1111"  # Empecher toute connexion avant reinitialisation du mot de passe
-        db.session.add(user)
-    db.session.commit()
-    return jsonify(True), 200
+
+@controllers_utilisateurs.post("/associer_photos")
+@login_required
+@superutilisateur_required
+def route_associer_photos():
+    return jsonify(associer_photos(request.json.get("noms") or [])), 200
+
+
+@controllers_utilisateurs.post("/<int:user_id>/photo_profil")
+@login_required
+@superutilisateur_required
+def ajouter_photo_profil(user_id: int):
+    """
+    Enregistre la photo de profil officielle d'un utilisateur, qu'il ne pourra pas supprimer.
+    """
+    if get_utilisateur(user_id) is None:
+        return jsonify({"message": "Utilisateur introuvable."}), 404
+
+    media = upload_media("utilisateurs", file=request.files.get("photo"), user_id=user_id, protege=True)
+    if media is None:
+        return jsonify({"message": "Format non accepté : il faut une image PNG, JPG ou GIF."}), 400
+    set_user_photo(user_id, media.id)
+    return jsonify({"photo": media.file_path}), 200
 
 
 @controllers_utilisateurs.route("/<int:user_id>/ordre_assos", methods=["POST"])
