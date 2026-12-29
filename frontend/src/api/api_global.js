@@ -40,10 +40,10 @@ export const seDeconnecter = () => createApiPost(`${LOGIN_BASE_URL}/deconnexion`
  * Authentifie un utilisateur avec son identifiant et son mot de passe.
  * @param {string} username - Nom d'utilisateur
  * @param {string} password - Mot de passe
- * @returns {Promise<boolean>} `true` si la connexion a réussi, `false` sinon
+ * @returns {Promise<boolean>} `true` si la connexion a réussi ; lève une erreur affichable sinon
  */
 export const seConnecter = async (username, password) => {
-    const data = await createApiPost(`${LOGIN_BASE_URL}/connexion`)({ username, password });
+    const data = await createApiPost(`${LOGIN_BASE_URL}/connexion`, { gereParLaPage: true })({ username, password });
     return Boolean(data?.connecte);
 };
 
@@ -61,10 +61,10 @@ export const resetMotDePasse = async (username) => {
  * Définit un nouveau mot de passe à l'aide d'un jeton de réinitialisation.
  * @param {string} token - Jeton de réinitialisation reçu par email
  * @param {string} password - Nouveau mot de passe
- * @returns {Promise<boolean>} `true` si le mot de passe a été modifié avec succès
+ * @returns {Promise<boolean>} `true` si le mot de passe a été modifié ; lève une erreur affichable sinon
  */
 export const setNouveauMDP = async (token, password) => {
-    const data = await createApiPost(`${LOGIN_BASE_URL}/new`)({ token, password });
+    const data = await createApiPost(`${LOGIN_BASE_URL}/new`, { gereParLaPage: true })({ token, password });
     return Boolean(data?.set);
 };
 
@@ -87,10 +87,12 @@ export const baptiserToutLeMonde = createApiPost(`${LOGIN_BASE_URL}/baptiser_tou
  * @param {{ user_id: number }} data
  * @returns {Promise<{ token: string }>}
  */
-export const generateResetLinkAdmin = createApiPost(`${LOGIN_BASE_URL}/admin/generate_reset_link`);
+export const generateResetLinkAdmin = createApiPost(`${LOGIN_BASE_URL}/admin/generate_reset_link`, {
+    gereParLaPage: true,
+});
 
 /**
  * Force la modification du mot de passe d'un utilisateur (réservé aux administrateurs).
  * @param {{ user_id: number, password: string }} data
  */
-export const setPasswordAdmin = createApiPost(`${LOGIN_BASE_URL}/admin/set_password`);
+export const setPasswordAdmin = createApiPost(`${LOGIN_BASE_URL}/admin/set_password`, { gereParLaPage: true });

@@ -5,6 +5,7 @@ import "swagger-ui-react/swagger-ui.css";
 import "../../assets/styles/cle_api.scss";
 import { Card, Table, Button, Form, Alert, Badge, Container, Tabs, Tab } from "react-bootstrap";
 import { listerCles, creerCle, revoquerCle, obtenirSwagger } from "../../api/api_cles";
+import { copier } from "../../globals";
 
 // Page d'information sur l'API et les clés d'API
 
@@ -26,10 +27,6 @@ export default function CleApi() {
     const creation = useMutation({
         mutationFn: async (nom) => creerCle({ nom }),
         onSuccess: (data) => {
-            if (!data) {
-                setErreur("Impossible de créer la clé (limite atteinte ou nom invalide).");
-                return;
-            }
             setValeurCreee(data.valeur);
             setNouveauNom("");
             setErreur(null);
@@ -86,14 +83,6 @@ export default function CleApi() {
         </Table>
     );
 
-    const copier = async () => {
-        try {
-            await navigator.clipboard.writeText(valeurCreee);
-        } catch {
-            // presse-papiers indisponible : la clé reste affichée
-        }
-    };
-
     return (
         <Container className="py-4">
             <h1 className="mb-3">Accès à l&apos;API</h1>
@@ -121,7 +110,7 @@ export default function CleApi() {
                                 Elle ne sera <b>plus jamais affichée</b> :
                                 <code className="ms-2 user-select-all">{valeurCreee}</code>
                             </p>
-                            <Button size="sm" onClick={copier}>
+                            <Button size="sm" onClick={() => copier(valeurCreee)}>
                                 Copier
                             </Button>
                             <Button

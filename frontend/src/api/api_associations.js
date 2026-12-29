@@ -59,16 +59,13 @@ export const ajouterLienVideoAsso = createApiPost(`${ASSOCIATIONS_BASE_URL}/add_
  */
 export const ajouterAsso = async (nom, description, type_association, ordre_importance, a_cacher_aux_nouveaux) => {
     try {
-        const data = await createApiPost(`${ASSOCIATIONS_BASE_URL}/route_creer_asso`)({
+        const data = await createApiPost(`${ASSOCIATIONS_BASE_URL}/route_creer_asso`, { gereParLaPage: true })({
             nom,
             description,
             type_association,
             ordre_importance,
             a_cacher_aux_nouveaux,
         });
-        if (!data) {
-            return { success: false, message: "Erreur lors de l'ajout de l'association" };
-        }
         return { success: true, message: data.message };
     } catch (error) {
         return { success: false, message: error.message };

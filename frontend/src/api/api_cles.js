@@ -14,14 +14,14 @@ export const listerCles = createApiGet(`${CLES_BASE_URL}/liste`);
  * @param {{ nom: string }} data - Nom de la clé (1 à 100 caractères)
  * @returns {Promise<{ cle: object, valeur: string } | undefined>}
  */
-export const creerCle = createApiPost(`${CLES_BASE_URL}/creer`);
+export const creerCle = createApiPost(`${CLES_BASE_URL}/creer`, { gereParLaPage: true });
 
 /**
  * Révoque une clé d'API appartenant à l'utilisateur connecté par son identifiant.
  * @param {number} id - Identifiant de la clé
  * @returns {Promise<{ cle: object } | undefined>}
  */
-export const revoquerCle = createApiDelete(`${CLES_BASE_URL}/revoquer`);
+export const revoquerCle = createApiDelete(`${CLES_BASE_URL}/revoquer`, { gereParLaPage: true });
 
 /**
  * Révoque toutes les clés d'API actives d'un utilisateur donné (réservé aux superutilisateurs).

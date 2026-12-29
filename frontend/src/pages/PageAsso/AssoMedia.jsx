@@ -49,7 +49,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                 await ajouterContenuAsso(asso_id, mandat_id, file);
                 queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             } catch (error) {
-                alert(`Erreur : ${error.message}`);
+                console.error(error);
             }
         }
         event.target.value = "";
@@ -62,7 +62,7 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
                 await ajouterLienVideoAsso({ url: url }, asso_id, mandat_id);
                 queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             } catch (error) {
-                alert(`Erreur : ${error.message}`);
+                console.error(error);
             }
         }
     };
@@ -83,9 +83,6 @@ function MandatMedia({ mandat_id, asso_id, membreData }) {
             queryClient.invalidateQueries(["mandatAsso", mandat_id]);
             setEditingMediaId(null);
             setEditingName("");
-        },
-        onError: (error) => {
-            alert(`Erreur lors du renommage : ${error.message}`);
         },
     });
 

@@ -68,7 +68,6 @@ export default function AssoMandat({ id, asso, membreData }) {
             setEditingMandat(null);
         } catch (error) {
             console.error(error);
-            alert(error.message || "Erreur lors de la modification du mandat");
         }
     };
 

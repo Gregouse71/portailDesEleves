@@ -16,6 +16,7 @@ import { useProtected } from "../../Protected";
 import OngletTemplate from "../../components/templates/OngletTemplate";
 import Chargement from "../../components/elements/Chargement";
 import Autocomplete from "../../components/elements/Autocompletion";
+import { copier } from "../../globals";
 
 export default function TabInfo({ id, autoriseAModifier }) {
     const { userData } = useProtected();
@@ -48,19 +49,6 @@ export default function TabInfo({ id, autoriseAModifier }) {
     const options = useMemo(() => {
         return allUsers.map((u) => ({ value: u.id, label: u.nom + " " + u.prenom }));
     }, [allUsers]);
-
-    const copyToClipboard = (text) => {
-        if (navigator.clipboard) {
-            navigator.clipboard
-                .writeText(text)
-                .then(() => {})
-                .catch((err) => {
-                    console.error("Erreur lors de la copie : ", err);
-                });
-        } else {
-            console.err("La fonctionnalité de copier dans le presse-papiers n'est pas supportée.");
-        }
-    };
 
     const mutation = useMutation({
         mutationFn: async (updatedInfos) => {
@@ -206,9 +194,7 @@ export default function TabInfo({ id, autoriseAModifier }) {
                         />
                         <Button
                             variant="outline-secondary"
-                            onClick={() =>
-                                copyToClipboard((isGestion ? userInfos?.telephone : donneesUtilisateur.telephone) || "")
-                            }
+                            onClick={() => copier(isGestion ? userInfos?.telephone : donneesUtilisateur.telephone)}
                         >
                             Copier
                         </Button>
@@ -228,9 +214,7 @@ export default function TabInfo({ id, autoriseAModifier }) {
                         />
                         <Button
                             variant="outline-secondary"
-                            onClick={() =>
-                                copyToClipboard((isGestion ? userInfos?.email : donneesUtilisateur.email) || "")
-                            }
+                            onClick={() => copier(isGestion ? userInfos?.email : donneesUtilisateur.email)}
                         >
                             Copier
                         </Button>

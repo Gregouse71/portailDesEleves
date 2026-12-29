@@ -13,6 +13,8 @@ import RenderPagination from "../../components/elements/RenderPagination";
 import DropdownEditer from "../../components/elements/DropdownEditer";
 import { modifierInfos } from "../../api/api_utilisateurs";
 import { revoquerToutesCle } from "../../api/api_cles";
+import { copier } from "../../globals";
+import { notifierErreur, notifierSucces } from "../../notifications";
 import {
     PencilSquare,
     Person,
@@ -29,6 +31,11 @@ const PER_PAGE = 15;
 const PERMISSIONS = ["octo", "admin_octo", "biero", "admin_biero", "vpp", "vp_sondaj", "cle_api"];
 
 function UserRow({ user, onEdit }) {
+    const revoquerCles = async () => {
+        const res = await revoquerToutesCle(user.id);
+        if (res) notifierSucces(`Clés d'API de ${user.prenom} ${user.nom} révoquées`);
+    };
+
     return (
         <tr>
             <td>
@@ -65,7 +72,7 @@ function UserRow({ user, onEdit }) {
                             ),
                         },
                         "divider",
-                        { can: true, onClick: () => revoquerToutesCle(user.id), name: "Révoquer les clés d'API" },
+                        { can: true, onClick: revoquerCles, name: "Révoquer les clés d'API" },
                     ]}
                 />
             </td>
@@ -118,9 +125,11 @@ export default function PermissionsManager() {
     // Save User Infos Mutation
     const saveMutation = useMutation({
         mutationFn: async (updatedData) => {
-            await modifierInfos(editUser.id, updatedData);
+            return await modifierInfos(editUser.id, updatedData);
         },
-        onSuccess: () => {
+        onSuccess: (res) => {
+            if (!res) return;
+            notifierSucces("Modifications enregistrées");
             queryClient.invalidateQueries(["permissions"]);
             setShowModal(false);
         },
@@ -179,7 +188,7 @@ export default function PermissionsManager() {
             setMagicLink(link);
             setResetMsg({ type: "success", text: "Lien magique généré avec succès !" });
         } catch (e) {
-            setResetMsg({ type: "danger", text: "Erreur lors de la génération du lien." });
+            setResetMsg({ type: "danger", text: e.message });
         }
     };
 
@@ -189,7 +198,7 @@ export default function PermissionsManager() {
 
         const pass2 = window.prompt("Veuillez confirmer le nouveau mot de passe en le retapant :");
         if (pass1 !== pass2) {
-            window.alert("Les mots de passe ne correspondent pas. Opération annulée.");
+            notifierErreur("Les mots de passe ne correspondent pas. Opération annulée.");
             return;
         }
 
@@ -205,7 +214,7 @@ export default function PermissionsManager() {
                     setResetMsg(null);
                     setMagicLink(null);
                 } catch (e) {
-                    setPasswordMsg({ type: "danger", text: "Erreur lors de la modification." });
+                    setPasswordMsg({ type: "danger", text: e.message });
                 }
             }
         }
@@ -486,10 +495,7 @@ export default function PermissionsManager() {
                                         <Form.Label>Lien magique :</Form.Label>
                                         <InputGroup size="sm">
                                             <Form.Control readOnly value={magicLink} />
-                                            <Button
-                                                variant="outline-secondary"
-                                                onClick={() => navigator.clipboard.writeText(magicLink)}
-                                            >
+                                            <Button variant="outline-secondary" onClick={() => copier(magicLink)}>
                                                 Copier
                                             </Button>
                                         </InputGroup>

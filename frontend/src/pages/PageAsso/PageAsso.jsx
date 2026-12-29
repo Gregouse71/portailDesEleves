@@ -72,11 +72,9 @@ function Asso() {
                 if (result.success) {
                     queryClient.invalidateQueries(["asso", id]);
                     queryClient.invalidateQueries(["photosAsso", id]);
-                } else {
-                    alert(`Erreur : ${result.message}`);
                 }
             } catch (error) {
-                alert(`Erreur : ${error.message}`);
+                console.error(error);
             }
         }
         e.target.value = "";
@@ -98,7 +96,7 @@ function Asso() {
             queryClient.invalidateQueries({ queryKey: ["asso", id] });
             setShowModulesModal(false);
         } catch (error) {
-            alert(`Erreur : ${error.message}`);
+            console.error(error);
         } finally {
             setSavingModules(false);
         }

@@ -1,6 +1,7 @@
 import { Button } from "react-bootstrap";
 import { baptiserToutLeMonde } from "../../api/api_global";
 import { useQueryClient } from "@tanstack/react-query";
+import { notifierSucces } from "../../notifications";
 
 export default function BaptemeManager() {
     const queryClient = useQueryClient();
@@ -9,7 +10,8 @@ export default function BaptemeManager() {
         if (window.confirm("Voulez vous vraiment marquer tous les utilisateurs comme baptisés ?"))
             if (window.confirm("Vraiment ? Ils auront accès à la PR et au Baptême sur le portail ?"))
                 if (window.confirm("Vraiment sûr ?")) {
-                    await baptiserToutLeMonde();
+                    const res = await baptiserToutLeMonde();
+                    if (res) notifierSucces("Tous les utilisateurs sont baptisés");
                     queryClient.invalidateQueries(["permissions"]);
                 }
     };

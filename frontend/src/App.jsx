@@ -7,6 +7,7 @@ import { Spinner } from "react-bootstrap";
 import { ProtectedRoute } from "./Protected";
 import { Layout, LayoutProvider } from "./layouts/Layout";
 import MatrixRain from "./components/MatrixRain";
+import Notifications from "./components/elements/Notifications";
 
 // Lazy imports
 const PublicationsRecentes = lazy(() => import("./pages/Home/PublicationsRecentes"));
@@ -143,6 +144,7 @@ export default function App() {
                     </Routes>
                 </Suspense>
             </LayoutProvider>
+            <Notifications />
         </>
     );
 }
