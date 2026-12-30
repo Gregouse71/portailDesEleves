@@ -16,7 +16,7 @@ export default function Admin() {
     const [photosOpen, setPhotosOpen] = useState(true);
 
     const sections = [
-        { title: "Gestion du baptême", element: BaptemeManager, isOpen: baptemeOpen, trigger: setBaptemeOpen },
+        { title: "Gestion de l'Inté", element: BaptemeManager, isOpen: baptemeOpen, trigger: setBaptemeOpen },
         {
             title: "Base de données & Permissions",
             element: PermissionsManager,

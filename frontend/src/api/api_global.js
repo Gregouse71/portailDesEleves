@@ -1,6 +1,7 @@
-import { API_BASE_URL, createApiDelete, createApiGet, createApiPost } from "./base";
+import { API_BASE_URL, createApiDelete, createApiGet, createApiPost, createApiPut } from "./base";
 
 const LOGIN_BASE_URL = `${API_BASE_URL}/login`;
+const GLOBAL_BASE_URL = `${API_BASE_URL}/global`;
 
 /**
  * Récupère la liste paginée des utilisateurs et leurs permissions.
@@ -81,6 +82,18 @@ export const verifierPermission = createApiGet(`${LOGIN_BASE_URL}/verifier_permi
  * Marque tous les utilisateurs comme baptisés (hors P00).
  */
 export const baptiserToutLeMonde = createApiPost(`${LOGIN_BASE_URL}/baptiser_tous`);
+
+/**
+ * Indique si le mode parrainage est activé (réservé aux superutilisateurs).
+ * @returns {Promise<boolean>}
+ */
+export const obtenirModeParrainage = createApiGet(`${GLOBAL_BASE_URL}/mode_parrainage`);
+
+/**
+ * Active ou désactive le mode parrainage (réservé aux superutilisateurs).
+ * @param {{ actif: boolean }} data
+ */
+export const changerModeParrainage = createApiPut(`${GLOBAL_BASE_URL}/mode_parrainage`);
 
 /**
  * Génère un jeton de réinitialisation de mot de passe pour un utilisateur (réservé aux administrateurs).
