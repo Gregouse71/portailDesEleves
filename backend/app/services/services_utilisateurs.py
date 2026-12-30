@@ -159,7 +159,8 @@ def prochains_anniv(debut=None, fin=None):
     try:
         deb = today if debut is None else debut
         debut = date(year=2000, month=deb.month, day=deb.day)
-        fin = debut + timedelta(days=7) if fin is None else date(year=2000, month=fin.month, day=fin.day)
+        fin = debut + timedelta(days=7) if fin is None else fin
+        fin = date(year=2000, month=fin.month, day=fin.day)
     except ValueError:
         abort(400)
 
